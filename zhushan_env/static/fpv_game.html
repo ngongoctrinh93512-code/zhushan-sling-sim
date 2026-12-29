@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no" />
-竹山吊运 · 仿真驾驶舱</title>
+<title>竹山吊运 · 仿真驾驶舱</title>
 <style>
   :root {
     --rc-dark: rgba(16, 22, 26, 0.80);
@@ -767,6 +767,7 @@ button:hover,.wpCard:hover,#btnJettison:hover,#scoreMini:hover{filter:brightness
       strap.position.x = sx;
       bundleGroup.add(strap);
     }
+    bundleGroup.visible = false;
     scene.add(bundleGroup);
   }
 
@@ -1400,7 +1401,10 @@ button:hover,.wpCard:hover,#btnJettison:hover,#scoreMini:hover{filter:brightness
         attr.setXYZ(i, cpts[i][0], cpts[i][2], -cpts[i][1]);
       }
       attr.needsUpdate = true;
+      cableGeo.setDrawRange(0, Math.min(cpts.length,attr.count));
+      cableLine.frustumCulled=false;
       hookMesh.position.set(curFrame.hook_xyz[0], curFrame.hook_xyz[2], -curFrame.hook_xyz[1]);
+      bundleGroup.visible = !!curFrame.is_loaded;
       bundleGroup.position.set(curFrame.bundle_xyz[0], curFrame.bundle_xyz[2], -curFrame.bundle_xyz[1]);
       const bq = curFrame.bundle_quat;
       bundleGroup.quaternion.set(bq[1], bq[3], -bq[2], bq[0]);
