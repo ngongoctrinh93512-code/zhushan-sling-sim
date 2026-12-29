@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no" />
-<title>竹山吊运模拟器 v2.6 · DJI Agras RC Plus 1:1 实时物理交互</title>
+竹山吊运 · 仿真驾驶舱</title>
 <style>
   :root {
     --rc-dark: rgba(16, 22, 26, 0.80);
@@ -258,47 +258,127 @@
     #scoreMini { display: none; }
   }
 </style>
-</head>
+<link rel="icon" href="data:,"><style>:root{--glass:rgba(9,25,32,.91);--mint:#68efca;--edge:1px solid #ffffff30;accent-color:var(--mint)}
+body{font-variant-numeric:tabular-nums}
+button,select{font:inherit}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--mint)}
+#topBar{height:60px;background:#09191ff7;gap:16px;padding:0 20px}
+#brand,#routeHead,.links,#tabRow{display:flex;align-items:center;gap:10px}
+#brand{font-size:18px;font-weight:700;letter-spacing:1px;white-space:nowrap}
+#brand small{font-size:13px;color:#adc5ca;font-weight:500;letter-spacing:0}
+#btnMenu,.topBtnIcon,#linkState,#tabRow button,.miniCamBtn,.dwBtn{background:#ffffff0e;color:#f4fafb;border:var(--edge);border-radius:7px;height:34px;font-size:13px;padding:0 12px;width:auto;cursor:pointer;white-space:nowrap}
+#btnMenu{color:var(--mint);border-color:#66ffcd69}
+#linkState{color:#ffbd8a;border:0;background:none;padding:0}
+#linkState.live{color:var(--mint);cursor:default}
+#linkState:before{content:'●';margin-right:6px;font-size:10px}
+#statusPill,#statusPill.auto{background:#163e40;color:#93ffde;box-shadow:none;font-size:13px}
+#statusPill.auto{background:#12426b;color:#ace4ff}
+#topBar .topGroup{gap:12px;font-size:13px}
+.topBtnIcon.active,#tabRow .selected,.dwBtn.primary,.dwBtn.active,.miniCamBtn.active{background:var(--mint);color:#092b2a;border-color:transparent;font-weight:700}
+.recTag{color:#c9d8dc}.recDot{display:none}
+#mission,#cargoMainBox:not(.danger),#scoreMini,#telemCard,#rightPanel,#camSwitchStrip{background:var(--glass);border:var(--edge);border-radius:12px;box-shadow:0 5px 20px #0002}
+#mission{position:fixed;top:80px;left:20px;padding:15px 18px;z-index:23;width:244px;pointer-events:none}
+#routeHead{color:#bad0d7;font-size:13px}
+#plane{color:var(--mint)}#siteName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#task{font-size:22px;font-weight:700;margin:10px 0 4px}
+#leg{font-size:14px;color:#c4d9df}
+#cargoCard{top:80px;right:20px;width:220px}
+.cargoMain{padding:14px 16px;border-radius:12px}
+.cargoVal{font-size:23px}.cargoLbl,.tLbl{font-size:12px;color:#b5cbd1}
+#clrPill{border-radius:7px;padding:8px 4px;font-size:13px}
+#rightPanel{right:20px;top:50%;transform:translateY(-43%);width:220px;gap:6px;padding:10px}
+#rightPanel>div[style]{display:none}
+.djiPill,.wpCard{background:#ffffff09;color:#f7fbff;border:1px solid transparent;border-radius:7px;box-shadow:none;justify-content:center;font-size:14px;height:40px}
+.wpCard{height:51px;justify-content:flex-start;gap:8px}
+.wpCard.target,.djiPill.on{background:#17413f;color:var(--mint);border-color:#62dfbd5e}
+.djiPill.ready{background:#0d805f;color:white}
+.wpName,.wpPlay{font-size:12px}.wpPlay{color:#c2d9de}.wpDz{color:#b0c6ca;font-size:11px;margin-top:3px}
+#btnJettison{color:#ffaaa0;background:#74313455;height:34px;font-size:13px}
+#btnJettison .ico{color:inherit!important}
+button:hover,.wpCard:hover,#btnJettison:hover,#scoreMini:hover{filter:brightness(1.22);border-color:#c2f5ee;background-color:#28515a}
+#scoreMini{bottom:20px;right:20px;width:220px;text-align:left;padding:13px;font-size:12px;line-height:1.8}
+#scoreMini:before{content:'航次成绩   ↗';color:var(--mint);font-size:14px;font-weight:700}
+#scoreMini strong{color:var(--mint)}
+#pipFrame,#miniMapBox{left:20px;width:244px;border-radius:10px;border:1px solid #ffffff95}
+#pipFrame{bottom:162px;height:137px}#miniMapBox{bottom:20px;height:132px}
+#pipLabel,#pipHint{padding:4px 9px;font-size:12px;background:#081c24cf}
+#miniMapBox:after{content:'航迹';position:absolute;left:0;top:0;padding:4px 9px;font-size:12px;background:#081c24cf}
+#bottomCluster{bottom:20px}#telemCard{padding:12px 20px;gap:10px 20px}
+.tVal{font-size:17px;margin-top:2px}
+#camSwitchStrip{flex-direction:row;left:50%;bottom:auto;top:80px;transform:translateX(-50%);padding:5px;gap:3px}
+.miniCamBtn{background:transparent;border:0;padding:0 16px;color:#c7d9dd}
+#toast{top:184px;max-width:48%;white-space:normal;text-align:center}
+#warnBadge{position:fixed;left:50%;top:136px;transform:translateX(-50%);z-index:29;width:auto;padding:0 16px;background:#a73d16;height:34px;animation:none!important}
+#drawer{top:60px;width:min(402px,100vw);background:#0b1c24fa;font-size:14px;padding:20px;box-shadow:6px 0 26px #0004}
+#tabRow{justify-content:space-between;margin-bottom:22px}
+#tabRow button{flex:1}#tabRow #closePanel{flex:none;font-size:21px}
+.dwSec h3{font-size:17px;color:#fff;margin:16px 0}.dwRow{margin-bottom:20px;gap:10px}
+.dwRow select{height:40px;background:#142d37;color:#efffff;border:var(--edge);font-size:14px;border-radius:6px}
+.dwBtn{height:40px;font-size:14px}.chkLine{padding:8px 0}.links{margin:20px 0;gap:20px}.links a{color:var(--mint);text-decoration:none}
+.hotkeyLine,#benchBox{font-size:14px!important;line-height:2.2!important}
+#stickL{left:22%;bottom:26%}#stickR{right:22%;bottom:26%}
+@media(max-width:1250px){#brand small,.recTag{display:none}#topBar,#topBar .topGroup{gap:8px}#topBar{padding:0 10px}}
+@media(max-width:1100px){#brand,#topBar .topGroup>span:nth-child(3){display:none}#telemCard{grid-template-columns:repeat(3,85px);gap:6px;padding:10px}.tVal{font-size:14px}#pipFrame,#miniMapBox,#mission{width:192px;left:12px}#pipFrame{height:108px;bottom:128px}#miniMapBox{height:104px}#scoreMini,#rightPanel,#cargoCard{right:12px;width:204px}}
+@media(max-height:760px){#rightPanel{top:204px;transform:none;gap:3px;padding:6px}.wpCard{height:40px}.djiPill{height:32px}#scoreMini{padding:8px 12px;bottom:12px}#telemCard{padding:8px 12px}}
+@media(max-height:620px),(max-width:850px){#scoreMini,#wpH,#brand,#linkState.live,#topBar .topGroup>span:not(.batBox),#btnAudio{display:none}#topBar{height:46px;gap:5px}#drawer{top:46px}#cargoCard,#mission,#camSwitchStrip{top:54px}#rightPanel{top:141px;transform:none;width:180px;padding:4px;gap:2px}#cargoCard{width:180px}.cargoMain{padding:6px}.cargoVal{font-size:16px}#clrPill{font-size:11px;padding:3px}.wpName{display:none}#mission{padding:8px;width:162px}#task{font-size:15px;margin:4px 0}.miniCamBtn{padding:0 8px}#radarCanvas{width:72px;height:72px}#bottomCluster{bottom:6px}#pipFrame,#miniMapBox{width:146px;height:80px}#pipFrame{bottom:94px}#miniMapBox{bottom:8px}#warnBadge{top:104px;font-size:12px}#toast{top:140px;font-size:12px}#stickL{left:21%}#stickR{right:24%}}
+@media(max-width:730px){#statusPill,#btnSticks,#radarCanvas{display:none}#camSwitchStrip{top:150px;left:10px;transform:none}#mission{left:8px}#rightPanel{top:206px;right:6px;width:144px}#cargoCard{right:6px}#bottomCluster{bottom:10px}#pipFrame{bottom:214px}#miniMapBox{bottom:124px}#warnBadge{top:195px;left:8px;transform:none;font-size:11px;max-width:44%}}
+#loadingMask.failed .spinner{display:none}
+#loadSub{max-width:80%;overflow-wrap:anywhere}
+#btnMenu:hover,.miniCamBtn:hover,.dwBtn:hover,#tabRow button:hover{color:white}
+#tabRow #closePanel{line-height:1}
+@media(max-height:420px) and (orientation:landscape){#rightPanel{top:146px}.wpCard{height:38px}#bottomCluster{bottom:8px}#telemCard{padding:5px 10px}#stickL,#stickR{width:95px;height:95px;bottom:32%}}
+.wpCard{gap:6px;padding:4px 7px;white-space:nowrap}
+.wpCard .wpBadge{width:22px;height:22px}.wpDist{font-size:13px}.wpPlay{font-size:11px}
+#scoreMini{padding:10px 12px;font-size:12px}
+@media(max-width:1100px){.wpCard{gap:4px;padding:3px}.wpDist{font-size:12px}}
+#scoreMini>div:last-child{font-size:11px}
+#siteMetaTxt{font-size:12px;color:#9ab9c1}
+.miniCamBtn.active:hover,.dwBtn.active:hover,.dwBtn.primary:hover,#tabRow button.selected:hover,.topBtnIcon.active:hover{color:#092b2a;background:var(--mint);filter:none}
+#drawer:not(.open){visibility:hidden}
+#loadingMask.failed>div:nth-child(2){font-size:0!important}
+#loadingMask.failed>div:nth-child(2):after{content:'场景加载中断';font-size:17px}
+@media(min-width:851px) and (max-height:680px){#scoreMini{padding:6px;line-height:1.4}}
+</style></head>
 <body>
 <canvas id="glCanvas"></canvas>
 
 <!-- Top Status Bar (1:1 DJI Agras RC Plus) -->
 <div id="topBar">
-  <button id="btnMenu" title="打开场景 / 气象 / 计分板抽屉">&lt;</button>
-  <div id="statusPill">作业中，手动控制</div>
-  <div id="warnBadge">!</div>
-  <a href="/nanping" style="height:28px;padding:0 11px;border-radius:5px;background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.58);color:#6ee7b7;font-weight:700;font-size:12.5px;display:inline-flex;align-items:center;gap:5px;text-decoration:none;white-space:nowrap;">🗺️ 南平适宜度选点与收益</a>
-  <a href="/ai" style="height:28px;padding:0 9px;border-radius:5px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);color:#cbd5e1;font-weight:600;font-size:12px;display:inline-flex;align-items:center;gap:4px;text-decoration:none;white-space:nowrap;">🎯 AI 起降坪</a>
-  <div class="topSpacer"></div>
+  <div id="brand"><svg width="34" height="30" viewBox="0 0 34 30" fill="none" stroke="#5cf0c6" stroke-width="2.6" stroke-linejoin="round"><path d="M2 24 13 5l5 9 4-6 10 16H2Z"/><path d="m10 24 6-10 6 10"/></svg>竹山吊运 <small>仿真驾驶舱</small></div>
+<button id="btnMenu" title="设置场景与飞行参数">场景设置</button>
+<div id="statusPill">连接中</div><button id="linkState" disabled>等待数据</button><div class="topSpacer"></div>
   <div class="topGroup">
     <span>GNSS <strong id="topSat">21</strong></span>
     <span id="topRtk" class="rtkFix">RTK FIX</span>
     <span style="display:inline-flex;align-items:center;">
       <span class="rcBars" id="rcBars"><span class="rcBar on" style="height:5px"></span><span class="rcBar on" style="height:8px"></span><span class="rcBar on" style="height:11px"></span><span class="rcBar on" style="height:14px"></span></span>
-      RC <span style="color:#4ade80;margin-left:3px;">4G</span>
+      <span title="由仿真定位状态推算，非实测链路">模拟 RC</span>
     </span>
     <span class="batBox">
       <span class="batOutline" id="batOutline"><span class="batFill" id="batFill" style="width:99%"></span></span>
       <span id="topSoc" style="color:#4ade80;">99%</span>
     </span>
     <span id="topLoad">0.0kg</span>
-    <button class="topBtnIcon" id="btnAudio" title="开关旋翼与提示音效">🔊</button>
-    <button class="topBtnIcon" id="btnSticks" title="显示/隐藏美国手虚拟摇杆">🎮</button>
-    <button class="topBtnIcon" id="btnAiQuick" title="一键切换 手动 / AeroLift v2.2 RL [P]">AI</button>
-    <span class="recTag"><span class="recDot"></span><span id="recTimer">REC 00:00</span></span>
+    <button class="topBtnIcon" id="btnAudio" title="开关旋翼与提示音效">音效</button>
+    <button class="topBtnIcon" id="btnSticks" title="显示/隐藏美国手虚拟摇杆">摇杆</button>
+    <button class="topBtnIcon" id="btnAiQuick" title="切换手动与 RL 自动模式 [P]">切 AI</button>
+    <span class="recTag" title="当前仿真时间"><span class="recDot"></span><span id="recTimer">REC 00:00</span></span>
   </div>
 </div>
 
+<div id="mission"><div id="routeHead"><b id="plane"></b><span id="siteName"></span></div>
+<div id="task"></div><div id="leg"></div></div>
+<div id="warnBadge" role="status"></div>
 <!-- Top-Right Cargo Distance & Swing Card -->
 <div id="cargoCard">
   <div class="cargoMain" id="cargoMainBox">
     <div>
       <div class="cargoVal" id="valCable">10.0m</div>
-      <div class="cargoLbl">货物距离</div>
+      <div class="cargoLbl">吊挂距离</div>
     </div>
     <div>
       <div class="cargoVal" id="valSwing">0.0度</div>
-      <div class="cargoLbl">摆动角度</div>
+      <div class="cargoLbl">吊物摆角</div>
     </div>
   </div>
   <div id="clrPill">树顶净空 +15.0m (冠高 0m)</div>
@@ -324,25 +404,25 @@
 
 <!-- Right Action Pills + 3 Waypoint Jump Cards (1:1 DJI RC Plus) -->
 <div id="rightPanel">
-  <button class="djiPill" id="btnJettison" title="应急弃绳脱钩"><span class="ico" style="color:#dc2626;">⚓</span><span>弃绳</span></button>
-  <button class="djiPill on" id="btnAntiSwing" title="切换主动消摆 [B]"><span class="ico">→|←</span><span>消摆</span></button>
+  <button class="djiPill" id="btnJettison" title="应急弃绳脱钩"><span class="ico" style="color:#dc2626;">×</span><span>弃绳</span></button>
+  <button class="djiPill on" id="btnAntiSwing" title="切换主动消摆 [B]"><span class="ico">↔</span><span id="swingState">消摆已开 · B</span></button>
   <button class="djiPill" id="btnHook" title="挂钩 / 卸货 [H]"><span class="ico">⊕</span><span id="hookBtnTxt">挂钩 [H]</span></button>
 
   <div style="height:6px;"></div>
-  <div class="wpCard" id="wpA" title="点击切 AI 飞往装货点 A">
+  <div class="wpCard" id="wpA" title="切至 RL 自动模式，由策略选择航向">
     <span class="wpBadge" style="background:#0ea5e9;">A</span>
-    <div><div class="wpDist" id="wpADist">0.0m</div><div class="wpDz" id="wpADz">-16.0m</div></div>
-    <span class="wpPlay">▶</span>
+    <span class="wpName">卸载点</span><div><div class="wpDist" id="wpADist">0.0m</div><div class="wpDz" id="wpADz">-16.0m</div></div>
+    <span class="wpPlay">切 AI</span>
   </div>
-  <div class="wpCard" id="wpB" title="点击切 AI 飞往吊点 B">
-    <span class="wpBadge" style="background:#f97316;">1</span>
-    <div><div class="wpDist" id="wpBDist">187m</div><div class="wpDz" id="wpBDz">+0.0m</div></div>
-    <span class="wpPlay">▶</span>
+  <div class="wpCard" id="wpB" title="切至 RL 自动模式，由策略选择航向">
+    <span class="wpBadge" style="background:#f97316;">B</span>
+    <span class="wpName">挂钩点</span><div><div class="wpDist" id="wpBDist">187m</div><div class="wpDz" id="wpBDz">+0.0m</div></div>
+    <span class="wpPlay">切 AI</span>
   </div>
   <div class="wpCard" id="wpH" title="点击重置到起飞点 H">
-    <span class="wpBadge" style="background:#a855f7;">2</span>
-    <div><div class="wpDist" id="wpHDist">0.0m</div><div class="wpDz" id="wpHDz">0.0m</div></div>
-    <span class="wpPlay">▶</span>
+    <span class="wpBadge" style="background:#a855f7;">H</span>
+    <span class="wpName">起飞点</span><div><div class="wpDist" id="wpHDist">0.0m</div><div class="wpDz" id="wpHDz">0.0m</div></div>
+    <span class="wpPlay">重置</span>
   </div>
 </div>
 
@@ -374,8 +454,8 @@
 </div>
 
 <!-- Bottom-Right Mini Scorecard -->
-<div id="scoreMini" title="点击展开详细计分板与 RL 对比">
-  <div>已交付 <strong id="scLaps">0</strong> 趟 · <strong id="scProf">¥0.0</strong> (<span id="scPph">0</span>/h)</div>
+<div id="scoreMini" role="button" tabindex="0" title="查看本轮成绩和估算收益">
+  <div>交付 <strong id="scLaps">0</strong> 趟 · <strong id="scProf">¥0.0</strong> (<span id="scPph">0</span>/h)</div>
   <div>评级 <strong id="scGrade">S</strong> · 最大摆 <span id="scSwg">0.0°</span> · 净空 <span id="scClr">+15m</span></div>
 </div>
 
@@ -384,11 +464,12 @@
 <div class="vStick" id="stickR"><div class="vKnob" id="knobR"></div><div class="vStickLbl">前后 / 左右</div></div>
 
 <!-- Slide-out Settings & Scorecard Drawer -->
-<div id="drawer">
+<div id="drawer" inert>
+<div id="tabRow"><button data-tab="0">场景</button><button data-tab="1">操控</button><button data-tab="2">成绩</button><button data-tab="3">按键</button><button id="closePanel" aria-label="关闭">×</button></div>
   <div class="dwSec">
-    <h3>场景与机型（500 Hz MuJoCo 真实物理）</h3>
+    <h3>山场与机型</h3>
     <div class="dwRow">
-      <label><span>真实竹山林班 (20 选 1)</span><span id="siteMetaTxt"></span></label>
+      <label><span>仿真山场</span><span id="siteMetaTxt"></span></label>
       <select id="selSite"></select>
     </div>
     <div class="dwGrid2">
@@ -420,13 +501,13 @@
       <input type="range" id="slPayload" min="35" max="115" step="5" value="85" />
     </div>
     <div class="dwGrid2">
-      <button class="dwBtn primary" id="btnApply">加载场景</button>
+      <button class="dwBtn primary" id="btnApply">加载并重开</button>
       <button class="dwBtn" id="btnReset">重置航次 [R]</button>
     </div>
   </div>
 
   <div class="dwSec">
-    <h3>控制模式（随时无缝接管）</h3>
+    <h3>飞行控制</h3>
     <div class="dwGrid2" style="grid-template-columns:1fr 1fr 1fr;">
       <button class="dwBtn active" data-mode="manual">手动飞</button>
       <button class="dwBtn" data-mode="rl_v22">RL v2.2</button>
@@ -441,7 +522,7 @@
   </div>
 
   <div class="dwSec">
-    <h3>成绩单 vs AeroLift v2.2 RL & 实飞中位</h3>
+    <h3>航次成绩与实飞对比</h3>
     <div id="benchBox" style="color:#cbd5e1;font-size:11px;line-height:1.6;"></div>
     <table class="scoreTable">
       <thead><tr><th>#趟</th><th>耗时</th><th>载荷</th><th>最大摆</th><th>最低净空</th><th>收入</th></tr></thead>
@@ -467,8 +548,8 @@
 <div id="toast"></div>
 <div id="loadingMask">
   <div class="spinner"></div>
-  <div style="font-size:16px;font-weight:700;">正在加载竹山 3D 地形、Meta 1m 毛竹林与 500 Hz MuJoCo…</div>
-  <div style="font-size:12px;color:#94a3b8;" id="loadSub">准备连接 wss://</div>
+  <div style="font-size:16px;font-weight:700;">竹山吊运 · 正在加载山场</div>
+  <div style="font-size:12px;color:#94a3b8;" id="loadSub">正在连接本机仿真服务</div><button class="dwBtn" id="retry" hidden onclick="location.reload()">重新加载</button>
 </div>
 
 <script src="/static/three.min.js"></script>
@@ -946,7 +1027,7 @@
     miniMapImg.src = texUrl;
 
     // Update site metadata & benchmark box in drawer
-    document.getElementById("siteMetaTxt").textContent = `${sc.distance_m}m · Δh${sc.dz_m}m · ${sc.slope_deg}°`;
+    document.getElementById("siteMetaTxt").textContent = `${sc.distance_m}m · 高差 ${sc.dz_m}m`;
     const b = sc.benchmarks;
     document.getElementById("benchBox").innerHTML =
       `• 实飞对标：${b.n_real_flights > 0 ? b.n_real_flights + " 条真实架次 · 中位 " + b.real_lap_s_med + "s/趟 · 约 ¥" + b.real_pph_est + "/h" : "暂无同林班实飞记录"}<br/>` +
@@ -958,6 +1039,10 @@
 
   // ---------------- WebSocket
   function connectAndStart() {
+    connected(false, "连接中");
+    curFrame = prevFrame = null;
+    lastToastId = null;
+    if(ws) ws.onclose = ws.onmessage = ws.onerror = ws.onopen = null;
     if (ws) { try { ws.close(); } catch (e) {} }
     flownXY = [];
     const proto = location.protocol === "https:" ? "wss:" : "ws:";
@@ -980,9 +1065,11 @@
       const d = JSON.parse(ev.data);
       if (d.type === "status") {
         if (d.state === "running") {
-          document.getElementById("loadingMask").classList.add("hidden");
+          document.getElementById("loadSub").textContent = "正在等待第一帧遥测";
         } else if (d.state === "error" || d.state === "finished") {
-          showToast(d.message);
+          if(d.state==='error') loadingError(d.message || '启动失败');
+          connected(false,d.state === 'error' ? '运行异常' : '本轮结束');
+          showToast(d.message || '本轮已停止');
         }
       } else if (d.type === "session_meta") {
         playerYawDeg = d.heading_ab_deg;
@@ -990,10 +1077,10 @@
         prevFrame = curFrame || d;
         curFrame = d;
         lastFrameMs = performance.now();
-        updateHud(d);
+        updateHud(d); $("loadingMask").classList.add("hidden"); connected(true);
       }
     };
-    ws.onerror = () => showToast("WebSocket 连接波动，请点击[加载场景]重连");
+    ws.onerror = ws.onclose = () => connected(false,'连接中断');
   }
 
   function showToast(msg) {
@@ -1071,23 +1158,23 @@
   function updateHud(f) {
     if (f.toast_id && f.toast_id !== lastToastId) {
       lastToastId = f.toast_id;
-      showToast(f.toast);
+      if(f.toast && !f.toast.startsWith('就绪！')) showToast(f.toast.replace('装货点 A','卸载点 A'));
       if (f.toast.includes("挂钩成功")) playBeep(880, 0.14);
       if (f.toast.includes("交付成功")) { playBeep(660, 0.10); setTimeout(() => playBeep(990, 0.18), 110); }
     }
     // Status pill
     const sp = document.getElementById("statusPill");
     if (f.mode === "manual") {
-      sp.textContent = "作业中，手动控制";
+      sp.textContent = "手动控制";
       sp.className = "";
     } else {
-      sp.textContent = f.mode === "rl_v22" ? "作业中，自动航线 · AeroLift v2.2" : "作业中，自动航线 · V5 飞手";
+      sp.textContent = f.mode === "rl_v22" ? "自动 · RL" : "自动 · V5";
       sp.className = "auto";
     }
     // Warning badge
     const inCruise = (f.dist_a > 16 && f.dist_b > 16);
     const warn = f.swing_deg > 16 || (inCruise && f.canopy_clr_m < 4.5) || f.rtk_code < 2;
-    document.getElementById("warnBadge").classList.toggle("show", warn);
+    updateMission(f,inCruise,warn);
 
     // Top telemetry
     document.getElementById("topSat").textContent = f.sat_cnt;
@@ -1095,7 +1182,7 @@
     rtkEl.textContent = f.rtk_code === 2 ? "RTK FIX" : (f.rtk_code === 1 ? "RTK FLOAT" : "GNSS SGL");
     rtkEl.className = f.rtk_code === 2 ? "rtkFix" : (f.rtk_code === 1 ? "rtkFloat" : "rtkSingle");
     const bars = document.getElementById("rcBars").children;
-    for (let i = 0; i < 4; i++) bars[i].classList.toggle("on", i < (f.rc_bars || 4));
+    for (let i = 0; i < 4; i++) bars[i].classList.toggle("on", i < (f.rc_bars ?? 0));
     const socCol = f.soc_pct > 30 ? "#4ade80" : (f.soc_pct > 18 ? "#facc15" : "#f87171");
     document.getElementById("batFill").style.width = `${Math.max(2, Math.min(100, f.soc_pct))}%`;
     document.getElementById("batFill").style.background = socCol;
@@ -1105,7 +1192,7 @@
     document.getElementById("topLoad").textContent = `${f.payload_kg.toFixed(1)}kg`;
     const mm = String(Math.floor(f.t / 60)).padStart(2, "0");
     const ss = String(Math.floor(f.t % 60)).padStart(2, "0");
-    document.getElementById("recTimer").textContent = `REC ${mm}:${ss}`;
+    document.getElementById("recTimer").textContent = `仿真 ${mm}:${ss}`;
 
     // Rotor audio pitch
     if (audioOn && rotorOsc && rotorGain) {
@@ -1116,7 +1203,7 @@
     // Top-right cargo card
     document.getElementById("valCable").textContent = `${f.cable_dist_m.toFixed(1)}m`;
     const swgEl = document.getElementById("valSwing");
-    swgEl.textContent = `${f.swing_deg.toFixed(1)}度`;
+    swgEl.textContent = `${f.swing_deg.toFixed(1)}°`;
     swgEl.style.color = f.swing_deg > 24 ? "#fca5a5" : (f.swing_deg > 16 ? "#fde047" : "#ffffff");
     document.getElementById("cargoMainBox").classList.toggle("danger", f.swing_deg > 24 || (inCruise && f.canopy_clr_m < 0));
     const cp = document.getElementById("clrPill");
@@ -1137,7 +1224,7 @@
     // Bottom 2x3 telemetry
     const vxy = Math.hypot(f.uav_vel[0], f.uav_vel[1]);
     document.getElementById("tVxy").textContent = `${vxy.toFixed(1)} m/s`;
-    document.getElementById("tVz").textContent = `${f.uav_vel[2] >= 0 ? "+" : ""}${f.uav_vel[2].toFixed(1)} m/s`;
+    document.getElementById("tVz").textContent = (Math.abs(f.uav_vel[2])<.05?"0.0":(f.uav_vel[2]>0?"+":"")+f.uav_vel[2].toFixed(1))+" m/s";
     document.getElementById("tDist").textContent = `${f.dist_h.toFixed(1)} m`;
     document.getElementById("tAgl").textContent = `${f.agl_m.toFixed(1)} m`;
     document.getElementById("tRelH").textContent = `${f.rel_h_home >= 0 ? "+" : ""}${f.rel_h_home.toFixed(1)} m`;
@@ -1175,11 +1262,17 @@
     document.getElementById("scLaps").textContent = f.laps;
     document.getElementById("scProf").textContent = `¥${f.profit_yuan.toFixed(1)}`;
     document.getElementById("scPph").textContent = Math.round(f.profit_per_hour);
-    document.getElementById("scGrade").textContent = grade;
+    document.getElementById("scGrade").textContent = f.laps ? grade : "—";
     document.getElementById("scSwg").textContent = `${f.max_swing_session.toFixed(1)}°`;
     document.getElementById("scClr").textContent = `${f.min_clr_session >= 0 ? "+" : ""}${f.min_clr_session.toFixed(1)}m`;
 
-    if (f.lap_history && f.lap_history.length > 0) {
+    if (!f.lap_history?.length) {
+      if ($('lapTableBody').dataset.hasLaps) {
+        $('lapTableBody').innerHTML='<tr><td colspan="6">暂无交付记录</td></tr>';
+        delete $('lapTableBody').dataset.hasLaps;
+      }
+    } else {
+      $('lapTableBody').dataset.hasLaps='1';
       document.getElementById("lapTableBody").innerHTML = f.lap_history.map(l =>
         `<tr><td>#${l.lap}</td><td>${l.dur_s}s</td><td>${l.payload_kg}kg</td><td>${l.max_swing}°</td><td>${l.min_clr >= 0 ? "+" : ""}${l.min_clr}m</td><td style="color:#4ade80;">+¥${l.rev_yuan}</td></tr>`
       ).join("");
@@ -1215,8 +1308,8 @@
     ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.2; ctx.stroke();
     ctx.fillStyle = "#f97316"; ctx.beginPath(); ctx.arc(pb[0], pb[1], 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.font = "bold 10px sans-serif"; ctx.fillStyle = "#fff";
-    ctx.fillText("装货点", Math.max(2, pa[0] - 18), Math.max(10, pa[1] - 7));
-    ctx.fillStyle = "#fdba74"; ctx.fillText("B", pb[0] - 3, Math.max(10, pb[1] - 7));
+    ctx.fillText("A 卸载", Math.max(2, pa[0] - 18), Math.max(10, pa[1] - 7));
+    ctx.fillStyle = "#fdba74"; ctx.fillText("B 挂钩", pb[0] - 15, Math.max(10, pb[1] - 7));
 
     // Red rotated UAV arrow
     const yr = f.yaw_deg * Math.PI / 180;
@@ -1387,11 +1480,15 @@
     sitesList.forEach(s => {
       const o = document.createElement("option");
       o.value = s.site_id;
-      o.textContent = `${s.site_id} (${s.d_m}m · ${s.slope_deg}°${s.n_real_flights ? " · 实飞" + s.n_real_flights : ""})`;
+      o.textContent = `${siteTitle(s)} (${s.d_m}m${s.n_real_flights ? " · 实飞" + s.n_real_flights : ""})`;
       if (s.site_id === curSiteId) o.selected = true;
       sel.appendChild(o);
     });
 
+    sel.onchange=()=>{
+      const s=sitesList.find(x=>x.site_id===sel.value);
+      $('siteMetaTxt').textContent=s ? [s.d_m+' m', '高差 '+s.dh_m+' m'].join(' · ') : '自选山场';
+    };
     const urlNp = new URLSearchParams(location.search).get("np_token");
     if (urlNp && /^dyn_[0-9a-f]{16}$/.test(urlNp)) {
       window.__NP_TOKEN__ = urlNp;
@@ -1407,8 +1504,8 @@
     animate();
 
     // Events
-    document.getElementById("btnMenu").onclick = () => document.getElementById("drawer").classList.toggle("open");
-    document.getElementById("scoreMini").onclick = () => document.getElementById("drawer").classList.add("open");
+    $("btnMenu").onclick = () => panel($("drawer").classList.contains("open") ? -1 : 0);
+    $("scoreMini").onclick = () => panel(2);
     document.getElementById("btnAudio").onclick = toggleAudio;
     document.getElementById("btnAiQuick").onclick = () => setModeUI(curMode === "manual" ? "rl_v22" : "manual");
     document.getElementById("btnSticks").onclick = () => {
@@ -1437,19 +1534,22 @@
       if (ws && ws.readyState === 1) ws.send(JSON.stringify({ cmd: "update_params", payload_kg: parseFloat(e.target.value) }));
     };
     document.getElementById("btnApply").onclick = async () => {
+      if (curFrame && (curFrame.is_loaded || curFrame.laps > 0) && !confirm('加载场景将结束当前航次，继续吗？')) return;
+      if(ws){ws.onclose=ws.onerror=ws.onmessage=null;ws.close();}
       curSiteId = document.getElementById("selSite").value;
       curAirframe = document.getElementById("selAirframe").value;
-      document.getElementById("loadingMask").classList.remove("hidden");
-      await loadScene3D(curSiteId);
-      connectAndStart();
-      document.getElementById("drawer").classList.remove("open");
+      $('loadingMask').classList.remove('hidden','failed');
+      $('retry').hidden=true;
+      $('loadSub').textContent='正在读取场景';
+      panel(-1);
+      try {await loadScene3D(curSiteId); connectAndStart();} catch(err){loadingError(err)}
     };
-    document.getElementById("btnReset").onclick = () => {
+    document.getElementById("btnReset").onclick = () => { if(!confirm("重置本轮仿真并清空航迹？")) return;
       flownXY = [];
       if (ws && ws.readyState === 1) ws.send(JSON.stringify({ cmd: "reset_sortie" }));
     };
     document.getElementById("btnHook").onclick = () => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ cmd: "toggle_hook" })); };
-    document.getElementById("btnJettison").onclick = () => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ cmd: "jettison" })); };
+    document.getElementById("btnJettison").onclick = () => { if(!confirm("在本次仿真中弃绳并释放载荷？")) return; if (ws && ws.readyState === 1) ws.send(JSON.stringify({ cmd: "jettison" })); };
     document.getElementById("btnAntiSwing").onclick = () => {
       antiSwing = !antiSwing;
       document.getElementById("btnAntiSwing").classList.toggle("on", antiSwing);
@@ -1458,7 +1558,7 @@
     };
     document.getElementById("wpA").onclick = () => setModeUI("rl_v22");
     document.getElementById("wpB").onclick = () => setModeUI("rl_v22");
-    document.getElementById("wpH").onclick = () => { flownXY = []; if (ws && ws.readyState === 1) ws.send(JSON.stringify({ cmd: "reset_sortie" })); };
+    $("wpH").onclick = () => $("btnReset").click();
     document.getElementById("pipFrame").onclick = () => {
       autoSwitchedToNadir = false;
       camMode = (camMode === "forward") ? "nadir" : "forward";
@@ -1479,6 +1579,8 @@
 
     // Hotkeys
     window.addEventListener("keydown", e => {
+      if(e.code==='Escape'){panel(-1);return}
+      if(e.ctrlKey||e.altKey||e.metaKey||$('drawer').classList.contains('open')||e.repeat) return;
       keys[e.code] = true;
       if (e.code === "Space") e.preventDefault();
       if (e.code === "KeyH" && ws && ws.readyState === 1) ws.send(JSON.stringify({ cmd: "toggle_hook" }));
@@ -1498,7 +1600,79 @@
     bindVirtualStick("stickR", "knobR", stickR);
   }
 
-  boot().catch(err => {
+  const $=id=>document.getElementById(id);
+const siteTitle=s=>(s.display_name||s.site_id).replace(/^★\s*/,'').replace('（明日现场）','');
+const tabs=document.querySelectorAll('[data-tab]');
+function clearInput(){
+  for(const k in keys) keys[k]=false;
+  stickL.x=stickL.y=stickR.x=stickR.y=0;
+  for(const id of ['knobL','knobR']) $(id).style.transform='translate(0,0)';
+}
+window.addEventListener('blur',clearInput);
+function panel(i){
+  clearInput();
+  const d=$('drawer');
+  d.inert=i<0;
+  d.classList.toggle('open',i>=0);
+  $('btnMenu').setAttribute('aria-expanded',String(i>=0));
+  tabs.forEach((t,j)=>t.classList.toggle('selected',j===i));
+  d.querySelectorAll('.dwSec').forEach((s,j)=>s.hidden=i!==j);
+  d.scrollTop=0;
+}
+tabs.forEach((t,j)=>t.onclick=()=>panel(j));
+$('closePanel').onclick=()=>panel(-1);
+$('scoreMini').onkeydown=e=>{if(e.key==='Enter') panel(2)};
+$('linkState').onclick=()=>{if(confirm('重新连接会开始新一轮仿真，继续吗？')) location.reload()};
+function loadingError(err){
+  $('loadingMask').classList.add('failed');
+  $('loadSub').textContent=String(err);
+  $('retry').hidden=false;
+}
+function connected(ok,msg){
+  const state=$('linkState');
+  if(ok && state.classList.contains('live'))return;
+  state.classList.toggle('live',ok);
+  state.disabled=ok||msg==='连接中';
+  state.textContent=ok?'已连接':(state.disabled?msg:msg+' · 重连');
+  if(!ok){
+    $('statusPill').textContent='等待数据';
+    $('task').textContent=msg;
+    $('leg').textContent='遥测暂停刷新';
+    $('warnBadge').classList.remove('show');
+    if(!state.disabled && $('retry').hidden)loadingError(msg);
+  }
+}
+setInterval(()=>{if(curFrame && $('linkState').classList.contains('live') && performance.now()-lastFrameMs>3500)connected(false,'数据超时')},1000);
+function updateMission(f,cruise,warn){
+  $('valSwing').textContent=f.swing_deg.toFixed(1)+'°';
+  const s=sitesList.find(s=>s.site_id===curSiteId);
+  const title=s?siteTitle(s):'自选山场';
+  if($('siteName').textContent!==title){
+    $('siteName').textContent=title;
+    $('siteName').title=title;
+  }
+  $('plane').textContent=curAirframe;
+  const target=f.is_loaded?'A':'B',ready=f.is_loaded?f.can_drop:f.can_hook;
+  $('task').textContent=ready?(f.is_loaded?'可卸货 · 按 H':'可挂钩 · 按 H'):(f.is_loaded?'重载返回 A 点':'空载前往 B 点');
+  $('leg').textContent=(f.is_loaded?'距卸载点 ':'距挂钩点 ')+(f.is_loaded?f.dist_a:f.dist_b).toFixed(1)+' m';
+  $('wpA').classList.toggle('target',target==='A');
+  $('wpB').classList.toggle('target',target==='B');
+  $('swingState').textContent=(antiSwing?'消摆已开':'消摆已关')+' · B';
+  $('btnAiQuick').textContent=f.mode==='manual'?'切 AI':'切手动';
+  $('btnSticks').classList.toggle('active',$('chkSticks').checked);
+  const w=$('warnBadge');
+  w.classList.toggle('show',warn);
+  w.textContent=[f.swing_deg>16?'摆角偏大':'',cruise&&f.canopy_clr_m<4.5?'树顶净空不足':'',f.rtk_code<2?'定位未固定':''].filter(Boolean).join(' · ');
+}
+for(const el of document.querySelectorAll('.wpCard')){
+  el.setAttribute('role','button');el.tabIndex=0;
+  el.onkeydown=e=>{if(e.key==='Enter'&&!e.repeat)el.click()};
+}
+$('drawer').querySelector('.dwSec').insertAdjacentHTML('beforeend','<div class="links"><a href="/ai">装卸点选址 ↗</a><a href="/nanping">南平适宜度 ↗</a></div>');
+$('rightPanel').append($('btnJettison'));
+panel(-1);
+
+  boot().catch(err => { loadingError(err);
     document.getElementById("loadSub").textContent = "加载失败：" + err;
     console.error(err);
   });
