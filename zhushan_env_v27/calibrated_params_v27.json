@@ -1,0 +1,212 @@
+{
+  "version": "zhushan_env_v27_std_calibrated_20261229",
+  "source_std_files": 16993,
+  "power_models": {
+    "T100S": {
+      "status": "ok",
+      "n_flights_train": 2516,
+      "n_flights_test": 630,
+      "n_rows_train": 150000,
+      "n_rows_test": 223756,
+      "empty_kg": 54.9,
+      "a_eff_m2": 4.32,
+      "params": {
+        "p0_kw": 1.0489,
+        "k_induced": 1.1842,
+        "alpha_tl": 1.0,
+        "kp_empty": 0.000697,
+        "kp_loaded": 0.001116,
+        "c_climb": 0.7117,
+        "c_descent": 0.5952
+      },
+      "heldout_v26": {
+        "rmse_kw": 2.523,
+        "mae_kw": 1.769,
+        "bias_kw": 0.128,
+        "r2": 0.8143
+      },
+      "heldout_v27": {
+        "rmse_kw": 2.408,
+        "mae_kw": 1.667,
+        "bias_kw": -0.076,
+        "r2": 0.8308
+      },
+      "heldout_sortie_wh_mape_pct": {
+        "v26": 3.56,
+        "v27": 3.28,
+        "n_test_flights": 622
+      },
+      "regime_comparison": {
+        "empty_hover": {
+          "n": 26585,
+          "real_kw": 5.71,
+          "v26_kw": 6.14,
+          "v27_kw": 5.96,
+          "v26_bias_kw": 0.15,
+          "v27_bias_kw": -0.03
+        },
+        "empty_cruise": {
+          "n": 21852,
+          "real_kw": 5.42,
+          "v26_kw": 5.06,
+          "v27_kw": 5.42,
+          "v26_bias_kw": -0.28,
+          "v27_bias_kw": 0.06
+        },
+        "loaded_hover": {
+          "n": 9366,
+          "real_kw": 15.5,
+          "v26_kw": 15.92,
+          "v27_kw": 15.4,
+          "v26_bias_kw": 0.64,
+          "v27_bias_kw": 0.1
+        },
+        "loaded_cruise": {
+          "n": 19326,
+          "real_kw": 16.37,
+          "v26_kw": 15.84,
+          "v27_kw": 16.29,
+          "v26_bias_kw": -0.62,
+          "v27_bias_kw": -0.23
+        },
+        "loaded_climb": {
+          "n": 17252,
+          "real_kw": 20.01,
+          "v26_kw": 19.67,
+          "v27_kw": 20.37,
+          "v26_bias_kw": -0.23,
+          "v27_bias_kw": 0.29
+        },
+        "loaded_descent": {
+          "n": 30514,
+          "real_kw": 13.94,
+          "v26_kw": 15.49,
+          "v27_kw": 14.06,
+          "v26_bias_kw": 1.37,
+          "v27_bias_kw": -0.08
+        }
+      }
+    },
+    "T100": {
+      "status": "insufficient_data",
+      "n_rows": 0
+    },
+    "T70": {
+      "status": "insufficient_data",
+      "n_rows": 0
+    }
+  },
+  "battery_models": {
+    "T100S": {
+      "status": "ok",
+      "n_flights_train": 3756,
+      "n_flights_test": 939,
+      "voc_poly": [
+        50.0222,
+        -2.7367,
+        18.5791,
+        -6.5344
+      ],
+      "r_int_ohm_base": 0.00587,
+      "r_int_ohm_low_soc_quad": 0.00035,
+      "heldout_voltage_rmse_V": 0.422,
+      "heldout_voltage_r2": 0.9777,
+      "thermal_k_heat_C_per_s_per_100A2": 0.010125,
+      "thermal_k_cool_per_s": 0.001165,
+      "wh_per_pct_median": 19.15,
+      "wh_per_pct_iqr": [
+        16.86,
+        20.71
+      ],
+      "full_Ah_median": 42.63,
+      "usable_Wh_84pct_median": 1608.6,
+      "batt_T_max_p95_C": 70.9,
+      "batt_V_min_p05_V": 46.58
+    },
+    "T100": {
+      "status": "insufficient_data"
+    },
+    "T70": {
+      "status": "ok",
+      "n_flights_train": 164,
+      "n_flights_test": 42,
+      "voc_poly": [
+        50.1424,
+        -2.2528,
+        16.4425,
+        -5.1539
+      ],
+      "r_int_ohm_base": 0.00603,
+      "r_int_ohm_low_soc_quad": 0.0,
+      "heldout_voltage_rmse_V": 0.461,
+      "heldout_voltage_r2": 0.9536,
+      "thermal_k_heat_C_per_s_per_100A2": 0.010703,
+      "thermal_k_cool_per_s": 0.001047,
+      "wh_per_pct_median": 21.03,
+      "wh_per_pct_iqr": [
+        14.7,
+        22.33
+      ],
+      "full_Ah_median": 43.06,
+      "usable_Wh_84pct_median": 1766.5,
+      "batt_T_max_p95_C": 63.2,
+      "batt_V_min_p05_V": 49.16
+    }
+  },
+  "tilt_envelopes": {
+    "T100S": {
+      "n_lift_flights": 4437,
+      "tilt_p50_deg": 4.6,
+      "tilt_p95_deg": 19.0,
+      "tilt_p99_deg": 22.9,
+      "tilt_p99_of_flights_deg": 27.8,
+      "recommended_max_tilt_deg": 26.3,
+      "vxy_p95_ms": 13.6,
+      "vup_p95_ms": 4.0,
+      "vdn_p05_ms": -4.0
+    },
+    "T100": {
+      "n_lift_flights": 7495,
+      "tilt_p50_deg": 6.7,
+      "tilt_p95_deg": 18.6,
+      "tilt_p99_deg": 19.9,
+      "tilt_p99_of_flights_deg": 20.6,
+      "recommended_max_tilt_deg": 20.5,
+      "vxy_p95_ms": 13.04,
+      "vup_p95_ms": 4.0,
+      "vdn_p05_ms": -4.0
+    }
+  },
+  "radar3d_model": {
+    "n_total_1hz_hit_frames": 2097367,
+    "n_lift_1hz_hit_frames": 1757952,
+    "n_unique_radar_flights": 9722,
+    "lift_min_dist_quantiles_m": {
+      "p01": 3.34,
+      "p05": 4.39,
+      "p25": 8.03,
+      "p50": 17.24,
+      "p90": 43.76
+    },
+    "lift_elev_quantiles_deg": {
+      "p10": -10.7,
+      "p50": -0.5,
+      "p90": 4.2
+    },
+    "max_effective_range_m": 50.0,
+    "n_azimuth_sectors": 16,
+    "sector_width_deg": 22.5,
+    "front_hit_rate_when_active": 0.659,
+    "side_hit_rate_when_active": 0.923,
+    "back_hit_rate_when_active": 0.328
+  },
+  "rc_position_inversion": {
+    "n_fujian_long_rc_lift_flights": 2673,
+    "median_dist_AB_m": 358.3,
+    "median_dh_AB_m": 104.1,
+    "median_B_over_A_stick": 0.657,
+    "likely_pilot_on_mountain_count": 293,
+    "likely_pilot_on_mountain_pct": 11.0,
+    "steep_dh_ge100m_on_mountain_pct": 6.7
+  }
+}

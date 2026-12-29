@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>竹山 UAV 吊运仿真实时监控台 · Zhushan Sling Live Cockpit</title>
+<style>
+  :root {
+    --bg: #080d16;
+    --panel: #0f1726;
+    --card: #142034;
+    --border: #223452;
+    --text: #e6eefb;
+    --muted: #8ea3c2;
+    --cyan: #38bdf8;
+    --emerald: #10b981;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --violet: #a78bfa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 13px;
+    line-height: 1.4;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  /* Top bar */
+  .topbar {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-right: 6px;
+  }
+  .brand-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 10px var(--cyan);
+  }
+  .brand-title {
+    font-weight: 700; font-size: 14px; letter-spacing: 0.3px;
+  }
+  .brand-sub {
+    color: var(--muted); font-size: 11px;
+  }
+  .ctrl-group {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 4px 8px;
+  }
+  .ctrl-group label {
+    color: var(--muted); font-size: 11px; white-space: nowrap;
+  }
+  select {
+    background: #0b1320;
+    color: var(--text);
+    border: 1px solid #2b4063;
+    border-radius: 5px;
+    padding: 3px 7px;
+    font-size: 12px;
+    outline: none;
+  }
+  select:focus { border-color: var(--cyan); }
+  .seg-toggle {
+    display: inline-flex;
+    background: #0b1320;
+    border: 1px solid #2b4063;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .seg-toggle button {
+    background: transparent;
+    color: var(--muted);
+    border: none;
+    padding: 4px 9px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .seg-toggle button.active {
+    background: #1d4ed8;
+    color: #fff;
+    font-weight: 600;
+  }
+  .btn {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    color: #fff;
+    background: #1e293b;
+    transition: opacity 0.15s, transform 0.08s;
+  }
+  .btn:hover { opacity: 0.92; }
+  .btn:active { transform: translateY(1px); }
+  .btn-start { background: #059669; border-color: #10b981; }
+  .btn-pause { background: #d97706; border-color: #f59e0b; }
+  .btn-stop  { background: #dc2626; border-color: #ef4444; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .status-pill {
+    margin-left: auto;
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--muted);
+  }
+  .status-pill.running .status-dot { background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+  .status-pill.paused .status-dot  { background: var(--amber); }
+  .status-pill.error .status-dot   { background: var(--red); }
+  .status-pill.connected .status-dot { background: var(--cyan); }
+
+  /* Warning banner */
+  .warn-banner {
+    display: none;
+    background: linear-gradient(90deg, #991b1b, #dc2626, #991b1b);
+    color: #fff;
+    font-weight: 700;
+    padding: 8px 16px;
+    border-bottom: 1px solid #f87171;
+    align-items: center;
+    justify-content: space-between;
+    animation: flashWarn 0.8s infinite alternate;
+  }
+  .warn-banner.active { display: flex; }
+  @keyframes flashWarn {
+    from { background-color: #991b1b; box-shadow: inset 0 0 18px rgba(254, 202, 202, 0.25); }
+    to   { background-color: #ef4444; box-shadow: inset 0 0 28px rgba(255, 255, 255, 0.45); }
+  }
+
+  /* Main layout */
+  .main-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(520px, 1.45fr) minmax(380px, 1fr);
+    gap: 12px;
+    padding: 12px 16px 16px;
+  }
+  @media (max-width: 1080px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .panel-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tag {
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .tag.cyan { color: var(--cyan); border-color: #1e4b6d; }
+  .tag.emerald { color: var(--emerald); border-color: #14533c; }
+  .tag.amber { color: var(--amber); border-color: #6b4710; }
+  .tag.red { color: var(--red); border-color: #7f1d1d; }
+
+  .canvas-box {
+    position: relative;
+    background: #070c14;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  canvas { display: block; width: 100%; }
+  #profileCanvas { height: 390px; }
+  #topdownCanvas { height: 220px; }
+  #waveCanvas    { height: 220px; }
+
+  /* Sliders */
+  .controls-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .slider-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+  .slider-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+  }
+  .slider-label { color: var(--muted); font-size: 11px; }
+  .slider-val { color: var(--cyan); font-weight: 700; font-size: 12px; }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--cyan);
+    cursor: pointer;
+  }
+  .toggle-row {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+  }
+  .switch {
+    position: relative;
+    display: inline-block;
+    width: 44px; height: 22px;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch-slider {
+    position: absolute; cursor: pointer; inset: 0;
+    background: #334155; border-radius: 999px; transition: 0.2s;
+  }
+  .switch-slider:before {
+    content: ""; position: absolute;
+    height: 16px; width: 16px; left: 3px; bottom: 3px;
+    background: #fff; border-radius: 50%; transition: 0.2s;
+  }
+  .switch input:checked + .switch-slider { background: var(--emerald); }
+  .switch input:checked + .switch-slider:before { transform: translateX(22px); }
+
+  /* KPI cards */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .kpi-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .kpi-label { color: var(--muted); font-size: 11px; }
+  .kpi-value { font-size: 23px; font-weight: 800; margin: 2px 0; }
+  .kpi-sub { color: var(--muted); font-size: 11px; display: flex; justify-content: space-between; }
+  .bar-track {
+    height: 6px; border-radius: 4px; background: #0a1220;
+    overflow: hidden; margin-top: 6px;
+  }
+  .bar-fill {
+    height: 100%; border-radius: 4px; transition: width 0.12s linear;
+  }
+
+  /* Bellman bar */
+  .bellman-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .bell-row {
+    display: grid;
+    grid-template-columns: 76px 1fr 64px;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .bell-bar-bg {
+    height: 10px; background: #0a1220; border-radius: 5px; overflow: hidden;
+  }
+  .bell-bar-fg { height: 100%; border-radius: 5px; transition: width 0.15s; }
+
+  .hot-badge {
+    font-size: 11px; color: var(--emerald); opacity: 0; transition: opacity 0.25s;
+  }
+  .hot-badge.show { opacity: 1; }
+  .summary-strip {
+    display: flex; flex-wrap: wrap; gap: 10px;
+    font-size: 11px; color: var(--muted);
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 7px; padding: 6px 10px;
+  }
+  .summary-strip b { color: var(--text); }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-dot"></span>
+    <div>
+      <div class="brand-title">竹山 UAV 吊运实时监控台</div>
+      <div class="brand-sub">Zhushan Bamboo-Sling Live Flight Cockpit</div>
+    </div>
+  </div>
+
+  <div class="ctrl-group">
+    <label for="airframeSel">机型</label>
+    <select id="airframeSel">
+      <option value="T100S">T100S (93.4kg)</option>
+      <option value="T100">T100 (83.4kg)</option>
+      <option value="T70">T70 (65.0kg)</option>
+      <option value="Future120">Future120 (120kg)</option>
+    </select>
+  </div>
+
+  <div class="ctrl-group">
+    <label for="siteSel">林班地块</label>
+    <select id="siteSel"></select>
+  </div>
+
+  <div class="ctrl-group">
+    <label for="policySel">策略</label>
+    <select id="policySel">
+      <option value="v5_baseline">V5 理性飞手 (Rust IRL)</option>
+      <option value="heuristic_90dod">90% DoD 启发式基线</option>
+    </select>
+  </div>
+
+  <div class="seg-toggle" id="backendToggle">
+    <button type="button" data-backend="mujoco">MuJoCo 3D 实时物理</button>
+    <button type="button" data-backend="reduced" class="active">降阶极速</button>
+  </div>
+
+  <button type="button" class="btn btn-start" id="btnStart">▶ 启动</button>
+  <button type="button" class="btn btn-pause" id="btnPause" disabled>⏸ 暂停</button>
+  <button type="button" class="btn btn-stop" id="btnStop" disabled>■ 停止</button>
+
+  <div class="status-pill connected" id="statusPill">
+    <span class="status-dot"></span>
+    <span id="statusText">就绪</span>
+    <span class="mono" id="clockText">t=0.0s · Lap 0</span>
+    <span class="mono" id="hzText">0 Hz</span>
+  </div>
+</header>
+
+<div class="warn-banner" id="warnBanner">
+  <span id="warnBannerText">⚠ 安全告警</span>
+  <span class="mono" id="warnBannerDetail"></span>
+</div>
+
+<main class="main-grid">
+  <!-- LEFT: Live Flight Viewport -->
+  <section class="panel">
+    <div class="panel-header">
+      <div class="panel-title">
+        山谷 2.5D 实时飞行剖面 &amp; 12 m 柔性吊索动力学
+        <span class="tag cyan mono" id="phaseTag">IDLE</span>
+        <span class="tag amber mono" id="loadTag">UNLOADED</span>
+      </div>
+      <div class="tag mono" id="siteMetaTag">d=-- m · dH=-- m · slope=--°</div>
+    </div>
+
+    <div class="canvas-box">
+      <canvas id="profileCanvas"></canvas>
+    </div>
+
+    <div class="panel-header">
+      <div class="panel-title">
+        俯视 DEM 轨迹小地图 (Top-Down Valley Trajectory)
+      </div>
+      <div class="tag mono" id="coordTag">UAV (0.0, 0.0, 0.0)</div>
+    </div>
+
+    <div class="canvas-box">
+      <canvas id="topdownCanvas"></canvas>
+    </div>
+
+    <div class="summary-strip mono" id="summaryStrip">
+      <span>经验对照: <b id="empLapsVal">--</b> 趟</span>
+      <span>当前净空: <b id="clearStripVal">-- m</b></span>
+      <span>累计能耗: <b id="energyStripVal">0 Wh</b></span>
+      <span>风矢量: <b id="windStripVal">4.0 ± 1.0 m/s</b></span>
+    </div>
+  </section>
+
+  <!-- RIGHT: Hot Controls + KPIs + Bellman + Waveforms -->
+  <section class="panel">
+    <div class="panel-header">
+      <div class="panel-title">在线热调参控制台 (Live Hot-Update)</div>
+      <span class="hot-badge" id="hotBadge">✓ 已热更新到仿真内核</span>
+    </div>
+
+    <div class="controls-grid">
+      <div class="slider-card">
+        <div class="slider-top">
+          <span class="slider-label">稳态风速 wind_ms</span>
+          <span class="slider-val mono" id="valWind">4.0 m/s</span>
+        </div>
+        <input type="range" id="slWind" min="0" max="15" step="0.5" value="4.0" />
+      </div>
+
+      <div class="slider-card">
+        <div class="slider-top">
+          <span class="slider-label">阵风幅值 gust_amp_ms</span>
+          <span class="slider-val mono" id="valGust">1.0 m/s</span>
+        </div>
+        <input type="range" id="slGust" min="0" max="6" step="0.2" value="1.0" />
+      </div>
+
+      <div class="slider-card">
+        <div class="slider-top">
+          <span class="slider-label">单趟载重 payload_kg</span>
+          <span class="slider-val mono" id="valPayload">72 kg</span>
+        </div>
+        <input type="range" id="slPayload" min="30" max="120" step="1" value="72" />
+      </div>
+
+      <div class="slider-card">
+        <div class="slider-top">
+          <span class="slider-label">仿真倍速 speed_mult</span>
+          <span class="slider-val mono" id="valSpeed">4.0x</span>
+        </div>
+        <input type="range" id="slSpeed" min="0.5" max="20" step="0.5" value="4.0" />
+      </div>
+
+      <div class="toggle-row">
+        <div>
+          <div style="font-weight:600; font-size:12px;">主动抗摆阻尼控制 (anti_swing)</div>
+          <div style="color:var(--muted); font-size:11px;">关闭后大风/急停将放大 12 m 吊索摆角并触发红色告警</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="chkAntiSwing" checked />
+          <span class="switch-slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <!-- 4 Live KPI Cards -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">电池电量 SOC %</div>
+        <div class="kpi-value mono" id="kpiSoc" style="color:var(--emerald)">98.5%</div>
+        <div class="bar-track"><div class="bar-fill" id="barSoc" style="width:98.5%; background:var(--emerald)"></div></div>
+        <div class="kpi-sub mono"><span>安全阈值 20%</span><span id="kpiLapSub">Lap 0</span></div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">实时吊索摆角 °</div>
+        <div class="kpi-value mono" id="kpiSwing" style="color:var(--cyan)">0.0°</div>
+        <div class="bar-track"><div class="bar-fill" id="barSwing" style="width:0%; background:var(--cyan)"></div></div>
+        <div class="kpi-sub mono"><span>重载红线 26°</span><span id="kpiClearSub">净空 -- m</span></div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">瞬时电功率 kW</div>
+        <div class="kpi-value mono" id="kpiPower" style="color:var(--amber)">0.0 kW</div>
+        <div class="bar-track"><div class="bar-fill" id="barPower" style="width:0%; background:var(--amber)"></div></div>
+        <div class="kpi-sub mono"><span>累计能耗</span><span id="kpiWhSub">0 Wh</span></div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">累计净收益 元</div>
+        <div class="kpi-value mono" id="kpiProfit" style="color:var(--violet)">¥0.00</div>
+        <div class="bar-track"><div class="bar-fill" id="barProfit" style="width:0%; background:var(--violet)"></div></div>
+        <div class="kpi-sub mono"><span>含换电 ¥18.66</span><span id="kpiStatusSub">待机</span></div>
+      </div>
+    </div>
+
+    <!-- Live Rust Bellman Decision Bar -->
+    <div class="bellman-card">
+      <div class="panel-header">
+        <span style="font-weight:700; font-size:12px;">Rust (1987) Bellman 理性决策器</span>
+        <span class="tag emerald mono" id="bellDecisionTag">CONTINUE · P(续飞)=99.0%</span>
+      </div>
+      <div class="bell-row">
+        <span style="color:var(--emerald)">V(续飞)</span>
+        <div class="bell-bar-bg"><div class="bell-bar-fg" id="barVCont" style="width:70%; background:var(--emerald)"></div></div>
+        <span class="mono" id="valVCont" style="text-align:right">¥0.0</span>
+      </div>
+      <div class="bell-row">
+        <span style="color:var(--amber)">V(换电)</span>
+        <div class="bell-bar-bg"><div class="bell-bar-fg" id="barVSwap" style="width:55%; background:var(--amber)"></div></div>
+        <span class="mono" id="valVSwap" style="text-align:right">¥0.0</span>
+      </div>
+      <div class="bell-row">
+        <span style="color:var(--cyan)">P(续飞)</span>
+        <div class="bell-bar-bg"><div class="bell-bar-fg" id="barPCont" style="width:95%; background:var(--cyan)"></div></div>
+        <span class="mono" id="valPCont" style="text-align:right">95.0%</span>
+      </div>
+    </div>
+
+    <!-- Real-time Scrolling Waveforms -->
+    <div class="panel-header">
+      <div class="panel-title">实时遥测波形 (SOC / Swing / Clearance / Power)</div>
+      <span class="tag mono">滚动 180 帧</span>
+    </div>
+    <div class="canvas-box">
+      <canvas id="waveCanvas"></canvas>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  // DOM references
+  const airframeSel = document.getElementById("airframeSel");
+  const siteSel = document.getElementById("siteSel");
+  const policySel = document.getElementById("policySel");
+  const backendToggle = document.getElementById("backendToggle");
+  const btnStart = document.getElementById("btnStart");
+  const btnPause = document.getElementById("btnPause");
+  const btnStop = document.getElementById("btnStop");
+
+  const statusPill = document.getElementById("statusPill");
+  const statusText = document.getElementById("statusText");
+  const clockText = document.getElementById("clockText");
+  const hzText = document.getElementById("hzText");
+
+  const warnBanner = document.getElementById("warnBanner");
+  const warnBannerText = document.getElementById("warnBannerText");
+  const warnBannerDetail = document.getElementById("warnBannerDetail");
+
+  const phaseTag = document.getElementById("phaseTag");
+  const loadTag = document.getElementById("loadTag");
+  const siteMetaTag = document.getElementById("siteMetaTag");
+  const coordTag = document.getElementById("coordTag");
+  const empLapsVal = document.getElementById("empLapsVal");
+  const clearStripVal = document.getElementById("clearStripVal");
+  const energyStripVal = document.getElementById("energyStripVal");
+  const windStripVal = document.getElementById("windStripVal");
+
+  const slWind = document.getElementById("slWind");
+  const slGust = document.getElementById("slGust");
+  const slPayload = document.getElementById("slPayload");
+  const slSpeed = document.getElementById("slSpeed");
+  const chkAntiSwing = document.getElementById("chkAntiSwing");
+  const valWind = document.getElementById("valWind");
+  const valGust = document.getElementById("valGust");
+  const valPayload = document.getElementById("valPayload");
+  const valSpeed = document.getElementById("valSpeed");
+  const hotBadge = document.getElementById("hotBadge");
+
+  const kpiSoc = document.getElementById("kpiSoc");
+  const barSoc = document.getElementById("barSoc");
+  const kpiLapSub = document.getElementById("kpiLapSub");
+  const kpiSwing = document.getElementById("kpiSwing");
+  const barSwing = document.getElementById("barSwing");
+  const kpiClearSub = document.getElementById("kpiClearSub");
+  const kpiPower = document.getElementById("kpiPower");
+  const barPower = document.getElementById("barPower");
+  const kpiWhSub = document.getElementById("kpiWhSub");
+  const kpiProfit = document.getElementById("kpiProfit");
+  const barProfit = document.getElementById("barProfit");
+  const kpiStatusSub = document.getElementById("kpiStatusSub");
+
+  const bellDecisionTag = document.getElementById("bellDecisionTag");
+  const barVCont = document.getElementById("barVCont");
+  const valVCont = document.getElementById("valVCont");
+  const barVSwap = document.getElementById("barVSwap");
+  const valVSwap = document.getElementById("valVSwap");
+  const barPCont = document.getElementById("barPCont");
+  const valPCont = document.getElementById("valPCont");
+
+  const profileCanvas = document.getElementById("profileCanvas");
+  const topdownCanvas = document.getElementById("topdownCanvas");
+  const waveCanvas = document.getElementById("waveCanvas");
+
+  // Application state
+  let ws = null;
+  let selectedBackend = "reduced";
+  let simState = "idle"; // idle | running | paused | stopped | completed | error
+  let sitesCache = [];
+  let airframesMap = {};
+  let currentProfile = null;
+  let latestFrame = null;
+  let trailProfile = []; // [{s, z, loaded}]
+  let trailXY = [];      // [{x, y, loaded}]
+  let waveHistory = [];  // [{soc, swing, clearance, power}]
+  const MAX_WAVE = 180;
+  const MAX_TRAIL = 320;
+
+  let frameTimes = [];
+  let hotBadgeTimer = null;
+
+  function setStatus(state, text) {
+    simState = state;
+    statusPill.className = "status-pill " + state;
+    statusText.textContent = text;
+    btnPause.disabled = !(state === "running" || state === "paused");
+    btnStop.disabled = !(state === "running" || state === "paused");
+    btnPause.textContent = state === "paused" ? "▶ 继续" : "⏸ 暂停";
+    kpiStatusSub.textContent = text;
+  }
+
+  function flashHotBadge() {
+    hotBadge.classList.add("show");
+    if (hotBadgeTimer) clearTimeout(hotBadgeTimer);
+    hotBadgeTimer = setTimeout(function () {
+      hotBadge.classList.remove("show");
+    }, 1200);
+  }
+
+  function getLiveParams() {
+    return {
+      wind_ms: parseFloat(slWind.value),
+      gust_amp_ms: parseFloat(slGust.value),
+      payload_kg: parseFloat(slPayload.value),
+      anti_swing: Boolean(chkAntiSwing.checked),
+      speed_mult: parseFloat(slSpeed.value),
+    };
+  }
+
+  function refreshSliderLabels() {
+    const p = getLiveParams();
+    valWind.textContent = p.wind_ms.toFixed(1) + " m/s";
+    valGust.textContent = p.gust_amp_ms.toFixed(1) + " m/s";
+    valPayload.textContent = p.payload_kg.toFixed(0) + " kg";
+    valSpeed.textContent = p.speed_mult.toFixed(1) + "x";
+    windStripVal.textContent = p.wind_ms.toFixed(1) + " ± " + p.gust_amp_ms.toFixed(1) + " m/s";
+  }
+
+  function sendWs(obj) {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify(obj));
+    }
+  }
+
+  let paramDebounce = null;
+  function pushLiveParams() {
+    refreshSliderLabels();
+    if (paramDebounce) clearTimeout(paramDebounce);
+    paramDebounce = setTimeout(function () {
+      const p = getLiveParams();
+      sendWs(Object.assign({ cmd: "update_params" }, p));
+    }, 45);
+  }
+
+  [slWind, slGust, slPayload, slSpeed].forEach(function (el) {
+    el.addEventListener("input", pushLiveParams);
+  });
+  chkAntiSwing.addEventListener("change", pushLiveParams);
+
+  backendToggle.querySelectorAll("button").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      backendToggle.querySelectorAll("button").forEach(function (b) { b.classList.remove("active"); });
+      btn.classList.add("active");
+      selectedBackend = btn.getAttribute("data-backend") || "reduced";
+    });
+  });
+
+  airframeSel.addEventListener("change", function () {
+    const af = airframesMap[airframeSel.value];
+    if (af) {
+      slPayload.max = String(Math.round(af.cap_kg));
+      const defQ = Math.min(Math.round(af.default_payload_kg), Math.round(af.cap_kg));
+      slPayload.value = String(defQ);
+      refreshSliderLabels();
+    }
+  });
+
+  siteSel.addEventListener("change", function () {
+    loadSiteProfile(siteSel.value);
+  });
+
+  btnStart.addEventListener("click", function () {
+    trailProfile = [];
+    trailXY = [];
+    waveHistory = [];
+    latestFrame = null;
+    updateWarnings([]);
+    const p = getLiveParams();
+    sendWs({
+      cmd: "start",
+      backend: selectedBackend,
+      airframe: airframeSel.value,
+      policy: policySel.value,
+      site_id: siteSel.value,
+      wind_ms: p.wind_ms,
+      gust_amp_ms: p.gust_amp_ms,
+      payload_kg: p.payload_kg,
+      anti_swing: p.anti_swing,
+      speed_mult: p.speed_mult,
+    });
+  });
+
+  btnPause.addEventListener("click", function () {
+    if (simState === "running") {
+      sendWs({ cmd: "pause" });
+    } else if (simState === "paused") {
+      sendWs({ cmd: "resume" });
+    }
+  });
+
+  btnStop.addEventListener("click", function () {
+    sendWs({ cmd: "stop" });
+  });
+
+  // WebSocket management
+  function connectWs() {
+    const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const url = proto + "//" + window.location.host + "/ws/sim";
+    ws = new WebSocket(url);
+
+    ws.onopen = function () {
+      setStatus("connected", "已连接");
+    };
+    ws.onclose = function () {
+      setStatus("error", "断开 · 重连中");
+      setTimeout(connectWs, 1500);
+    };
+    ws.onerror = function () {
+      setStatus("error", "连接异常");
+    };
+    ws.onmessage = function (ev) {
+      let msg;
+      try {
+        msg = JSON.parse(ev.data);
+      } catch (e) {
+        return;
+      }
+      handleMessage(msg);
+    };
+  }
+
+  function handleMessage(msg) {
+    if (msg.type === "status") {
+      const map = {
+        connected: ["connected", "已连接"],
+        running: ["running", "运行中"],
+        paused: ["paused", "已暂停"],
+        stopped: ["connected", "已停止"],
+        completed: ["connected", "任务完成"],
+        error: ["error", "异常"],
+      };
+      const pair = map[msg.state] || ["connected", msg.state];
+      setStatus(pair[0], pair[1]);
+    } else if (msg.type === "params_ack") {
+      flashHotBadge();
+    } else if (msg.type === "session_meta") {
+      currentProfile = msg.profile;
+      updateSiteHeader(msg.site, msg.profile);
+      renderAll();
+    } else if (msg.type === "frame") {
+      latestFrame = msg;
+      recordFrame(msg);
+      updateHUD(msg);
+      renderAll();
+    } else if (msg.type === "episode_end") {
+      const s = msg.summary || {};
+      const laps = s.n_laps_completed !== undefined ? s.n_laps_completed : "--";
+      const prof = s.cum_profit_yuan !== undefined ? Number(s.cum_profit_yuan).toFixed(2) : "--";
+      kpiStatusSub.textContent = "完成 " + laps + " 趟 · ¥" + prof;
+    } else if (msg.type === "error") {
+      setStatus("error", msg.message || "仿真出错");
+    }
+  }
+
+  function updateSiteHeader(site, profile) {
+    const d = profile ? profile.d_m : (site ? site.d_m : 0);
+    const dh = profile ? profile.dh_m : (site ? site.dh_m : 0);
+    const sl = profile ? profile.slope_far_deg : (site ? site.slope_far_deg : 0);
+    siteMetaTag.textContent = "d=" + Number(d).toFixed(0) + "m · dH=" + Number(dh).toFixed(0) + "m · slope=" + Number(sl).toFixed(1) + "°";
+    if (site && site.emp_mean_laps !== undefined && site.emp_mean_laps !== null) {
+      empLapsVal.textContent = Number(site.emp_mean_laps).toFixed(2);
+    } else {
+      empLapsVal.textContent = "--";
+    }
+  }
+
+  function recordFrame(f) {
+    const now = performance.now();
+    frameTimes.push(now);
+    while (frameTimes.length > 0 && now - frameTimes[0] > 1000) {
+      frameTimes.shift();
+    }
+    hzText.textContent = frameTimes.length + " Hz";
+
+    trailProfile.push({ s: f.uav_s, z: f.uav_pos[2], loaded: Boolean(f.is_loaded) });
+    if (trailProfile.length > MAX_TRAIL) trailProfile.shift();
+
+    trailXY.push({ x: f.uav_pos[0], y: f.uav_pos[1], loaded: Boolean(f.is_loaded) });
+    if (trailXY.length > MAX_TRAIL) trailXY.shift();
+
+    waveHistory.push({
+      soc: f.soc_pct,
+      swing: f.swing_deg,
+      clearance: f.clearance_m,
+      power: f.power_kw,
+    });
+    if (waveHistory.length > MAX_WAVE) waveHistory.shift();
+  }
+
+  function updateWarnings(warns) {
+    if (!warns || warns.length === 0) {
+      warnBanner.classList.remove("active");
+      return;
+    }
+    const labels = {
+      SWING_OVER_LIMIT: "吊索摆角超限 (SWING_OVER_LIMIT)",
+      CLEARANCE_WARN: "地形净空过低 (CLEARANCE_WARN)",
+      COLLISION: "碰撞告警 (COLLISION)",
+      LOW_SOC: "低电量警戒 (LOW_SOC)",
+    };
+    const texts = warns.map(function (w) { return labels[w] || w; });
+    warnBannerText.textContent = "⚠ 实时安全告警: " + texts.join(" | ");
+    if (latestFrame) {
+      warnBannerDetail.textContent =
+        "Swing=" + latestFrame.swing_deg.toFixed(1) + "° · Clear=" + latestFrame.clearance_m.toFixed(1) + "m · SOC=" + latestFrame.soc_pct.toFixed(1) + "%";
+    }
+    warnBanner.classList.add("active");
+  }
+
+  function updateHUD(f) {
+    clockText.textContent = "t=" + f.t_s.toFixed(1) + "s · Lap " + f.lap;
+    phaseTag.textContent = f.phase;
+    loadTag.textContent = f.is_loaded ? "LOADED " + f.payload_kg.toFixed(0) + "kg" : "UNLOADED";
+    loadTag.className = "tag mono " + (f.is_loaded ? "amber" : "cyan");
+    coordTag.textContent =
+      "UAV (" + f.uav_pos[0].toFixed(1) + ", " + f.uav_pos[1].toFixed(1) + ", " + f.uav_pos[2].toFixed(1) + ")";
+
+    clearStripVal.textContent = f.clearance_m.toFixed(1) + " m";
+    energyStripVal.textContent = f.energy_wh.toFixed(0) + " Wh";
+    windStripVal.textContent = f.wind_ms.toFixed(1) + " ± " + f.gust_amp_ms.toFixed(1) + " m/s";
+
+    // KPIs
+    const socColor = f.soc_pct < 15 ? "var(--red)" : (f.soc_pct < 25 ? "var(--amber)" : "var(--emerald)");
+    kpiSoc.textContent = f.soc_pct.toFixed(1) + "%";
+    kpiSoc.style.color = socColor;
+    barSoc.style.width = Math.max(0, Math.min(100, f.soc_pct)) + "%";
+    barSoc.style.background = socColor;
+    kpiLapSub.textContent = "Lap " + f.lap;
+
+    const swLim = f.is_loaded ? 26.0 : 36.0;
+    const swColor = f.swing_deg >= swLim ? "var(--red)" : (f.swing_deg >= swLim * 0.75 ? "var(--amber)" : "var(--cyan)");
+    kpiSwing.textContent = f.swing_deg.toFixed(1) + "°";
+    kpiSwing.style.color = swColor;
+    barSwing.style.width = Math.min(100, (f.swing_deg / 45.0) * 100) + "%";
+    barSwing.style.background = swColor;
+    kpiClearSub.textContent = "净空 " + f.clearance_m.toFixed(1) + " m";
+
+    kpiPower.textContent = f.power_kw.toFixed(2) + " kW";
+    barPower.style.width = Math.min(100, (f.power_kw / 24.0) * 100) + "%";
+    kpiWhSub.textContent = f.energy_wh.toFixed(0) + " Wh";
+
+    kpiProfit.textContent = "¥" + f.cum_profit_yuan.toFixed(2);
+    kpiProfit.style.color = f.cum_profit_yuan >= 0 ? "var(--violet)" : "var(--red)";
+    barProfit.style.width = Math.max(0, Math.min(100, (f.cum_profit_yuan / 120.0) * 100)) + "%";
+
+    // Bellman bar
+    const maxV = Math.max(Math.abs(f.v_cont), Math.abs(f.v_swap), 120.0);
+    barVCont.style.width = Math.max(4, Math.min(100, (Math.max(0, f.v_cont) / maxV) * 100)) + "%";
+    barVSwap.style.width = Math.max(4, Math.min(100, (Math.max(0, f.v_swap) / maxV) * 100)) + "%";
+    barPCont.style.width = Math.max(0, Math.min(100, f.p_cont * 100)) + "%";
+    valVCont.textContent = "¥" + f.v_cont.toFixed(1);
+    valVSwap.textContent = "¥" + f.v_swap.toFixed(1);
+    valPCont.textContent = (f.p_cont * 100).toFixed(1) + "%";
+
+    const cont = f.p_cont >= 0.5;
+    bellDecisionTag.textContent = (cont ? "CONTINUE 续飞" : "SWAP 换电") + " · P=" + (f.p_cont * 100).toFixed(1) + "%";
+    bellDecisionTag.className = "tag mono " + (cont ? "emerald" : "amber");
+
+    updateWarnings(f.warnings || []);
+  }
+
+  // Canvas helpers (HiDPI-safe)
+  function prepCanvas(canvas) {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(200, Math.round(rect.width));
+    const h = Math.max(120, Math.round(rect.height));
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: ctx, w: w, h: h };
+  }
+
+  function renderProfileCanvas() {
+    const res = prepCanvas(profileCanvas);
+    const ctx = res.ctx, w = res.w, h = res.h;
+    ctx.clearRect(0, 0, w, h);
+
+    // Sky gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, "#07101f");
+    sky.addColorStop(0.65, "#0d1b31");
+    sky.addColorStop(1, "#102138");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+
+    if (!currentProfile || !currentProfile.profile_s || currentProfile.profile_s.length < 2) {
+      ctx.fillStyle = "#8ea3c2";
+      ctx.font = "13px sans-serif";
+      ctx.fillText("等待地形剖面数据...", 24, 40);
+      return;
+    }
+
+    const sArr = currentProfile.profile_s;
+    const zArr = currentProfile.profile_z;
+    const sMin = sArr[0];
+    const sMax = sArr[sArr.length - 1];
+    let zMin = Math.min.apply(null, zArr);
+    let zMax = Math.max.apply(null, zArr);
+    if (latestFrame) {
+      zMax = Math.max(zMax, latestFrame.uav_pos[2] + 15);
+      zMin = Math.min(zMin, latestFrame.bundle_pos[2] - 10);
+    } else {
+      zMax += 48;
+      zMin -= 12;
+    }
+    const padL = 48, padR = 24, padT = 28, padB = 34;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+    const xOf = function (s) { return padL + ((s - sMin) / Math.max(sMax - sMin, 1)) * plotW; };
+    const yOf = function (z) { return padT + (1 - (z - zMin) / Math.max(zMax - zMin, 1)) * plotH; };
+
+    // Gridlines
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.12)";
+    ctx.lineWidth = 1;
+    ctx.fillStyle = "#64748b";
+    ctx.font = "10px monospace";
+    for (let i = 0; i <= 4; i++) {
+      const zv = zMin + (i / 4) * (zMax - zMin);
+      const py = yOf(zv);
+      ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(w - padR, py); ctx.stroke();
+      ctx.fillText(zv.toFixed(0) + "m", 6, py + 3);
+    }
+    for (let j = 0; j <= 5; j++) {
+      const sv = sMin + (j / 5) * (sMax - sMin);
+      const px = xOf(sv);
+      ctx.beginPath(); ctx.moveTo(px, padT); ctx.lineTo(px, h - padB); ctx.stroke();
+      ctx.fillText(sv.toFixed(0) + "m", px - 12, h - 12);
+    }
+
+    // DEM Terrain Polygon
+    const terrGrad = ctx.createLinearGradient(0, yOf(zMax), 0, h - padB);
+    terrGrad.addColorStop(0, "#1d4b3a");
+    terrGrad.addColorStop(0.55, "#15362c");
+    terrGrad.addColorStop(1, "#0b1a18");
+    ctx.beginPath();
+    ctx.moveTo(xOf(sArr[0]), h - padB);
+    for (let i = 0; i < sArr.length; i++) {
+      ctx.lineTo(xOf(sArr[i]), yOf(zArr[i]));
+    }
+    ctx.lineTo(xOf(sArr[sArr.length - 1]), h - padB);
+    ctx.closePath();
+    ctx.fillStyle = terrGrad;
+    ctx.fill();
+
+    // DEM Ridge Stroke
+    ctx.beginPath();
+    for (let i = 0; i < sArr.length; i++) {
+      const px = xOf(sArr[i]), py = yOf(zArr[i]);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.strokeStyle = "#34d399";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Pad A & Pad B markers
+    const paZ = currentProfile.pad_a[2];
+    const pbZ = currentProfile.pad_b[2];
+    const dM = currentProfile.d_m;
+
+    function drawPad(sPos, zPos, label, color) {
+      const px = xOf(sPos), py = yOf(zPos);
+      ctx.fillStyle = color;
+      ctx.fillRect(px - 14, py - 4, 28, 6);
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(px - 14, py - 4, 28, 6);
+      ctx.font = "bold 11px sans-serif";
+      ctx.fillText(label, px - 18, py + 18);
+    }
+    drawPad(0, paZ, "Pad A 起降", "#38bdf8");
+    drawPad(dM, pbZ, "Pad B 吊装", "#f59e0b");
+
+    // Flight trail
+    if (trailProfile.length > 1) {
+      for (let i = 1; i < trailProfile.length; i++) {
+        const a = trailProfile[i - 1], b = trailProfile[i];
+        ctx.beginPath();
+        ctx.moveTo(xOf(a.s), yOf(a.z));
+        ctx.lineTo(xOf(b.s), yOf(b.z));
+        ctx.strokeStyle = b.loaded ? "rgba(245,158,11,0.72)" : "rgba(56,189,248,0.55)";
+        ctx.lineWidth = b.loaded ? 2.2 : 1.6;
+        ctx.stroke();
+      }
+    }
+
+    // Wind vector arrow (top-right inside plot)
+    const windNow = latestFrame ? latestFrame.wind_ms : parseFloat(slWind.value);
+    const gustNow = latestFrame ? latestFrame.gust_amp_ms : parseFloat(slGust.value);
+    const wBoxX = w - padR - 145, wBoxY = padT + 8;
+    ctx.fillStyle = "rgba(15, 23, 38, 0.82)";
+    ctx.strokeStyle = "#2b4063";
+    ctx.lineWidth = 1;
+    ctx.fillRect(wBoxX, wBoxY, 136, 42);
+    ctx.strokeRect(wBoxX, wBoxY, 136, 42);
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "10px monospace";
+    ctx.fillText("WIND " + windNow.toFixed(1) + " ± " + gustNow.toFixed(1) + " m/s", wBoxX + 8, wBoxY + 15);
+    const arrowLen = Math.min(95, Math.max(14, windNow * 6.5));
+    const ay = wBoxY + 30;
+    ctx.strokeStyle = windNow >= 8 ? "#f59e0b" : "#38bdf8";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(wBoxX + 12, ay);
+    ctx.lineTo(wBoxX + 12 + arrowLen, ay);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(wBoxX + 12 + arrowLen, ay);
+    ctx.lineTo(wBoxX + 5 + arrowLen, ay - 4);
+    ctx.lineTo(wBoxX + 5 + arrowLen, ay + 4);
+    ctx.closePath();
+    ctx.fillStyle = windNow >= 8 ? "#f59e0b" : "#38bdf8";
+    ctx.fill();
+
+    // Live UAV + 12 m flexible sling + bamboo bundle
+    if (latestFrame) {
+      const ux = xOf(latestFrame.uav_s);
+      const uy = yOf(latestFrame.uav_pos[2]);
+      const hx = xOf(latestFrame.hook_s);
+      const hy = yOf(latestFrame.hook_pos[2]);
+      const bx = xOf(latestFrame.bundle_s);
+      const by = yOf(latestFrame.bundle_pos[2]);
+
+      // Ground clearance dashed laser line
+      const groundLowZ = latestFrame.ground_z;
+      const gx = latestFrame.is_loaded ? bx : hx;
+      const gyTop = latestFrame.is_loaded ? by : hy;
+      const gyBot = yOf(Math.max(zMin, (latestFrame.is_loaded ? latestFrame.bundle_pos[2] : latestFrame.hook_pos[2]) - latestFrame.clearance_m));
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = latestFrame.clearance_m < 6.0 ? "#ef4444" : "rgba(16, 185, 129, 0.75)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(gx, gyTop);
+      ctx.lineTo(gx, gyBot);
+      ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = latestFrame.clearance_m < 6.0 ? "#fca5a5" : "#6ee7b7";
+      ctx.font = "bold 10px monospace";
+      ctx.fillText(latestFrame.clearance_m.toFixed(1) + "m", gx + 6, (gyTop + gyBot) * 0.5);
+
+      // 12 m flexible multi-segment sling (curved catenary bow proportional to wind & swing)
+      const segs = 8;
+      const bow = Math.sin((latestFrame.swing_deg * Math.PI) / 180) * 10;
+      ctx.beginPath();
+      ctx.moveTo(ux, uy + 4);
+      for (let k = 1; k <= segs; k++) {
+        const t = k / segs;
+        const sx = ux + (hx - ux) * t + Math.sin(t * Math.PI) * bow;
+        const sy = uy + 4 + (hy - (uy + 4)) * t;
+        ctx.lineTo(sx, sy);
+      }
+      const slingWarn = (latestFrame.warnings || []).indexOf("SWING_OVER_LIMIT") >= 0;
+      ctx.strokeStyle = slingWarn ? "#ef4444" : "#e2e8f0";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Hook dot
+      ctx.fillStyle = "#f8fafc";
+      ctx.beginPath();
+      ctx.arc(hx, hy, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Bamboo bundle
+      if (latestFrame.is_loaded) {
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(((hx - ux) / Math.max(Math.abs(hy - uy), 12)) * 0.35);
+        ctx.fillStyle = "#84cc16";
+        ctx.strokeStyle = "#365314";
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(-13, -4, 26, 8);
+        ctx.strokeRect(-13, -4, 26, 8);
+        ctx.restore();
+      } else {
+        // Resting bamboo pile at Pad B
+        ctx.fillStyle = "rgba(132, 204, 22, 0.7)";
+        ctx.fillRect(xOf(dM) - 10, yOf(pbZ) - 10, 20, 6);
+      }
+
+      // UAV silhouette
+      ctx.save();
+      ctx.translate(ux, uy);
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(-14, -3, 28, 6);
+      ctx.fillStyle = "#e0f2fe";
+      ctx.fillRect(-18, -7, 10, 2);
+      ctx.fillRect(8, -7, 10, 2);
+      ctx.beginPath();
+      ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#0ea5e9";
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function renderTopdownCanvas() {
+    const res = prepCanvas(topdownCanvas);
+    const ctx = res.ctx, w = res.w, h = res.h;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#070c14";
+    ctx.fillRect(0, 0, w, h);
+
+    if (!currentProfile || !currentProfile.bounds) return;
+    const b = currentProfile.bounds;
+    const pad = 16;
+    const plotW = w - pad * 2, plotH = h - pad * 2;
+    const xOf = function (x) { return pad + ((x - b.x_min) / Math.max(b.x_max - b.x_min, 1)) * plotW; };
+    const yOf = function (y) { return pad + (1 - (y - b.y_min) / Math.max(b.y_max - b.y_min, 1)) * plotH; };
+
+    // DEM elevation heatmap cells
+    const grid = currentProfile.grid_small;
+    if (grid && grid.length > 0 && grid[0].length > 0) {
+      const ny = grid.length, nx = grid[0].length;
+      const cw = plotW / nx, ch = plotH / ny;
+      const zMin = currentProfile.z_min, zMax = Math.max(currentProfile.z_max, zMin + 1);
+      for (let iy = 0; iy < ny; iy++) {
+        for (let ix = 0; ix < nx; ix++) {
+          const norm = (grid[iy][ix] - zMin) / (zMax - zMin);
+          const r = Math.round(10 + norm * 32);
+          const g = Math.round(28 + norm * 75);
+          const bl = Math.round(26 + norm * 42);
+          ctx.fillStyle = "rgb(" + r + "," + g + "," + bl + ")";
+          ctx.fillRect(pad + ix * cw, pad + (ny - 1 - iy) * ch, cw + 0.8, ch + 0.8);
+        }
+      }
+    }
+
+    // Direct corridor A <-> B dashed line
+    const pa = currentProfile.pad_a, pb = currentProfile.pad_b;
+    ctx.save();
+    ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = "rgba(148,163,184,0.45)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(xOf(pa[0]), yOf(pa[1]));
+    ctx.lineTo(xOf(pb[0]), yOf(pb[1]));
+    ctx.stroke();
+    ctx.restore();
+
+    // XY Trail
+    if (trailXY.length > 1) {
+      for (let i = 1; i < trailXY.length; i++) {
+        const a = trailXY[i - 1], c = trailXY[i];
+        ctx.beginPath();
+        ctx.moveTo(xOf(a.x), yOf(a.y));
+        ctx.lineTo(xOf(c.x), yOf(c.y));
+        ctx.strokeStyle = c.loaded ? "#f59e0b" : "#38bdf8";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    }
+
+    // Pad A & Pad B circles
+    function drawMarker(pt, text, color) {
+      const px = xOf(pt[0]), py = yOf(pt[1]);
+      ctx.beginPath();
+      ctx.arc(px, py, 6, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 11px sans-serif";
+      ctx.fillText(text, px + 9, py + 4);
+    }
+    drawMarker(pa, "Pad A", "#38bdf8");
+    drawMarker(pb, "Pad B", "#f59e0b");
+
+    // Live UAV dot
+    if (latestFrame) {
+      const ux = xOf(latestFrame.uav_pos[0]);
+      const uy = yOf(latestFrame.uav_pos[1]);
+      ctx.beginPath();
+      ctx.arc(ux, uy, 6.5, 0, Math.PI * 2);
+      ctx.fillStyle = latestFrame.is_loaded ? "#fbbf24" : "#38bdf8";
+      ctx.fill();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  }
+
+  function renderWaveCanvas() {
+    const res = prepCanvas(waveCanvas);
+    const ctx = res.ctx, w = res.w, h = res.h;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#070c14";
+    ctx.fillRect(0, 0, w, h);
+
+    const strips = [
+      { key: "soc",       label: "SOC %",     min: 0, max: 100, color: "#10b981", warn: 20 },
+      { key: "swing",     label: "Swing °",   min: 0, max: 45,  color: "#38bdf8", warn: 26 },
+      { key: "clearance", label: "Clear m",   min: 0, max: 35,  color: "#a78bfa", warn: 6 },
+      { key: "power",     label: "Power kW",  min: 0, max: 24,  color: "#f59e0b", warn: null },
+    ];
+    const rowH = h / strips.length;
+    const padL = 72, padR = 12;
+    const plotW = w - padL - padR;
+
+    strips.forEach(function (st, idx) {
+      const y0 = idx * rowH;
+      const yBot = y0 + rowH - 6;
+      const yTop = y0 + 8;
+
+      if (idx > 0) {
+        ctx.strokeStyle = "rgba(34,52,82,0.7)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, y0);
+        ctx.lineTo(w, y0);
+        ctx.stroke();
+      }
+
+      const lastVal = waveHistory.length ? waveHistory[waveHistory.length - 1][st.key] : 0;
+      ctx.fillStyle = st.color;
+      ctx.font = "bold 10px monospace";
+      ctx.fillText(st.label, 8, y0 + 18);
+      ctx.fillStyle = "#e6eefb";
+      ctx.fillText(Number(lastVal).toFixed(1), 8, y0 + 34);
+
+      if (st.warn !== null) {
+        const wy = yBot - ((st.warn - st.min) / (st.max - st.min)) * (yBot - yTop);
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = "rgba(239,68,68,0.5)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padL, wy);
+        ctx.lineTo(w - padR, wy);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (waveHistory.length > 1) {
+        ctx.beginPath();
+        for (let i = 0; i < waveHistory.length; i++) {
+          const v = Math.max(st.min, Math.min(st.max, waveHistory[i][st.key]));
+          const px = padL + (i / (MAX_WAVE - 1)) * plotW;
+          const py = yBot - ((v - st.min) / (st.max - st.min)) * (yBot - yTop);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = st.color;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      }
+    });
+  }
+
+  function renderAll() {
+    renderProfileCanvas();
+    renderTopdownCanvas();
+    renderWaveCanvas();
+  }
+
+  async function loadSiteProfile(siteId) {
+    try {
+      const resp = await fetch("/api/site/" + encodeURIComponent(siteId) + "/profile");
+      if (!resp.ok) return;
+      currentProfile = await resp.json();
+      const site = sitesCache.find(function (s) { return String(s.site_id) === String(siteId); });
+      updateSiteHeader(site, currentProfile);
+      renderAll();
+    } catch (e) {
+      // ignore transient fetch errors
+    }
+  }
+
+  async function bootstrap() {
+    refreshSliderLabels();
+    try {
+      const resp = await fetch("/api/sites");
+      const data = await resp.json();
+      sitesCache = data.sites || [];
+      siteSel.innerHTML = "";
+      sitesCache.forEach(function (s) {
+        const opt = document.createElement("option");
+        opt.value = s.site_id;
+        opt.textContent =
+          s.site_id + " · " + Math.round(s.d_m) + "m · dH=" + Math.round(s.dh_m) + "m · " + Number(s.slope_far_deg).toFixed(0) + "°";
+        siteSel.appendChild(opt);
+      });
+
+      airframesMap = {};
+      (data.airframes || []).forEach(function (af) {
+        airframesMap[af.name] = af;
+      });
+      if (sitesCache.length > 0) {
+        await loadSiteProfile(sitesCache[0].site_id);
+      }
+    } catch (e) {
+      setStatus("error", "无法加载站点列表");
+    }
+    connectWs();
+  }
+
+  window.addEventListener("resize", renderAll);
+  bootstrap();
+})();
+</script>
+</body>
+</html>

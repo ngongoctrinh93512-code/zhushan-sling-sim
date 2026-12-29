@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no" />
+<title>竹山吊运模拟器 v2.6 · DJI Agras RC Plus 1:1 实时物理交互</title>
+<style>
+  :root {
+    --rc-dark: rgba(16, 22, 26, 0.80);
+    --rc-dark-solid: rgba(14, 20, 25, 0.92);
+    --rc-green: #22a55c;
+    --rc-amber: #ea8016;
+    --rc-red: #dc2626;
+    --rc-cyan: #38bdf8;
+    --rc-white: rgba(247, 249, 252, 0.92);
+    --rc-border: rgba(255, 255, 255, 0.24);
+    --font-ui: "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0c1319; font-family: var(--font-ui); color: #f8fafc; }
+  #glCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; touch-action: none; }
+
+  /* ---------- Top DJI RC Plus Status Bar ---------- */
+  #topBar {
+    position: fixed; top: 0; left: 0; right: 0; height: 42px; z-index: 30;
+    background: linear-gradient(180deg, rgba(16,22,26,0.92) 0%, rgba(16,22,26,0.78) 100%);
+    backdrop-filter: blur(8px);
+    display: flex; align-items: center; padding: 0 12px; gap: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    font-size: 13px;
+  }
+  #btnMenu {
+    width: 30px; height: 30px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(255,255,255,0.08); color: #f1f5f9; font-size: 16px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; transition: background .15s;
+  }
+  #btnMenu:hover { background: rgba(255,255,255,0.2); }
+  #statusPill {
+    height: 28px; padding: 0 12px; border-radius: 4px; background: var(--rc-green);
+    color: #fff; font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 6px;
+    white-space: nowrap; box-shadow: 0 1px 6px rgba(0,0,0,0.3);
+  }
+  #statusPill.auto { background: #0284c7; }
+  #warnBadge {
+    width: 28px; height: 28px; border-radius: 4px; background: var(--rc-amber); color: #fff;
+    font-weight: 900; font-size: 15px; display: none; align-items: center; justify-content: center;
+  }
+  #warnBadge.show { display: flex; animation: pulseWarn 1s infinite; }
+  @keyframes pulseWarn { 0%,100% { opacity: 1; } 50% { opacity: 0.65; } }
+  .topSpacer { flex: 1; }
+  .topGroup { display: flex; align-items: center; gap: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .rtkFix { color: #4ade80; font-weight: 700; }
+  .rtkFloat { color: #facc15; font-weight: 700; }
+  .rtkSingle { color: #f87171; font-weight: 700; }
+  .rcBars { display: inline-flex; align-items: flex-end; gap: 2px; height: 15px; margin-right: 3px; }
+  .rcBar { width: 3px; background: rgba(148,163,184,0.45); border-radius: 1px; }
+  .rcBar.on { background: #4ade80; }
+  .batBox { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; }
+  .batOutline { width: 26px; height: 13px; border: 1.5px solid #4ade80; border-radius: 2px; padding: 1px; position: relative; }
+  .batOutline::after { content: ""; position: absolute; right: -4px; top: 3px; width: 2.5px; height: 5px; background: inherit; border-radius: 0 1px 1px 0; }
+  .batFill { height: 100%; background: #4ade80; transition: width .2s, background .2s; }
+  .topBtnIcon {
+    width: 28px; height: 28px; border-radius: 5px; border: none; background: rgba(255,255,255,0.08);
+    color: #e2e8f0; cursor: pointer; font-size: 13px; display: flex; align-items: center; justify-content: center;
+  }
+  .topBtnIcon:hover { background: rgba(255,255,255,0.22); }
+  .topBtnIcon.active { background: rgba(34,165,92,0.45); color: #bbf7d0; }
+  .recTag { display: flex; align-items: center; gap: 5px; font-weight: 600; font-size: 12px; color: #f1f5f9; }
+  .recDot { width: 9px; height: 9px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 6px #ef4444; animation: recBlink 1.6s infinite; }
+  @keyframes recBlink { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+  /* ---------- Top-Right Cargo Card ---------- */
+  #cargoCard {
+    position: fixed; top: 52px; right: 14px; z-index: 25; width: 218px;
+    display: flex; flex-direction: column; gap: 6px; pointer-events: none;
+  }
+  .cargoMain {
+    background: var(--rc-dark); border: 1px solid var(--rc-border); border-radius: 7px;
+    padding: 8px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    backdrop-filter: blur(6px); font-variant-numeric: tabular-nums;
+  }
+  .cargoMain.danger { background: rgba(165, 24, 24, 0.85); border-color: rgba(252,165,165,0.7); }
+  .cargoVal { font-size: 21px; font-weight: 800; line-height: 1.1; }
+  .cargoLbl { font-size: 11px; color: #cbd5e1; margin-top: 2px; }
+  #clrPill {
+    background: rgba(15, 118, 110, 0.86); border-radius: 5px; padding: 5px 10px;
+    font-size: 12px; font-weight: 600; text-align: center; backdrop-filter: blur(5px);
+  }
+  #clrPill.warn { background: rgba(180, 83, 9, 0.90); }
+  #clrPill.danger { background: rgba(185, 28, 28, 0.92); }
+
+  /* ---------- Center AR Reticle ---------- */
+  #reticleSvg {
+    position: fixed; top: 50%; left: 50%; width: 340px; height: 340px;
+    transform: translate(-50%, -50%); pointer-events: none; z-index: 12;
+  }
+
+  /* ---------- Right Action Pills & Waypoint Jump Cards ---------- */
+  #rightPanel {
+    position: fixed; right: 14px; top: 34%; z-index: 25;
+    display: flex; flex-direction: column; gap: 8px; width: 138px;
+  }
+  .djiPill {
+    height: 36px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.85);
+    background: var(--rc-white); color: #182026; font-size: 13px; font-weight: 700;
+    cursor: pointer; display: flex; align-items: center; padding: 0 11px; gap: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.28); transition: transform .08s, background .15s;
+  }
+  .djiPill:active { transform: scale(0.96); }
+  .djiPill.on { background: #dcfce7; border-color: #22c55e; color: #14532d; }
+  .djiPill.ready { background: #22c55e; color: #fff; border-color: #bbf7d0; animation: pulseReady 0.9s infinite; }
+  @keyframes pulseReady { 0%,100% { box-shadow: 0 0 0 0 rgba(34,197,94,0.7); } 50% { box-shadow: 0 0 0 8px rgba(34,197,94,0); } }
+  .djiPill .ico { font-size: 15px; width: 18px; text-align: center; }
+  .wpCard {
+    height: 44px; border-radius: 6px; background: var(--rc-white); color: #0f172a;
+    border: 1px solid rgba(255,255,255,0.82); padding: 4px 10px 4px 8px;
+    display: flex; align-items: center; gap: 8px; cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.26); font-variant-numeric: tabular-nums;
+  }
+  .wpCard:hover { background: #ffffff; }
+  .wpBadge {
+    width: 24px; height: 24px; border-radius: 50%; color: #fff; font-size: 12px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .wpDist { font-size: 13px; font-weight: 800; line-height: 1.1; }
+  .wpDz { font-size: 11px; color: #475569; line-height: 1.1; }
+  .wpPlay { margin-left: auto; font-size: 11px; color: #1e293b; }
+
+  /* ---------- Bottom-Left PiP Frame & Esri z17 Mini-Map ---------- */
+  #pipFrame {
+    position: fixed; left: 14px; bottom: 140px; width: 216px; height: 122px; z-index: 22;
+    border: 2px solid rgba(255,255,255,0.84); border-radius: 4px; cursor: pointer;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.45); overflow: hidden; background: transparent;
+  }
+  #pipLabel {
+    position: absolute; top: 0; left: 0; background: rgba(12,19,28,0.8); color: #f1f5f9;
+    font-size: 11px; font-weight: 600; padding: 2px 7px; border-bottom-right-radius: 4px;
+  }
+  #pipHint {
+    position: absolute; bottom: 2px; right: 5px; font-size: 10px; color: rgba(255,255,255,0.82);
+    text-shadow: 0 1px 2px #000;
+  }
+  #miniMapBox {
+    position: fixed; left: 14px; bottom: 14px; width: 216px; height: 118px; z-index: 22;
+    border: 2px solid rgba(255,255,255,0.84); border-radius: 4px; overflow: hidden;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.45); background: #1e3124;
+  }
+  #miniMapCanvas { width: 100%; height: 100%; display: block; }
+
+  /* ---------- Bottom-Center 360 Radar + 2x3 Telemetry ---------- */
+  #bottomCluster {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 24;
+    display: flex; align-items: center; gap: 12px; pointer-events: none;
+  }
+  #radarCanvas { width: 104px; height: 104px; border-radius: 50%; box-shadow: 0 3px 12px rgba(0,0,0,0.45); }
+  #telemCard {
+    background: var(--rc-dark); border: 1px solid rgba(148,163,184,0.35); border-radius: 7px;
+    padding: 9px 14px; display: grid; grid-template-columns: repeat(3, 102px);
+    grid-template-rows: auto auto; gap: 7px 12px; backdrop-filter: blur(6px);
+    font-variant-numeric: tabular-nums;
+  }
+  .tLbl { font-size: 11px; color: #94a3b8; }
+  .tVal { font-size: 14px; font-weight: 700; color: #f8fafc; }
+
+  /* ---------- Bottom-Right Scorecard & Hotkey Strip ---------- */
+  #scoreMini {
+    position: fixed; right: 14px; bottom: 14px; z-index: 24;
+    background: rgba(12, 18, 26, 0.78); border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 6px; padding: 6px 10px; font-size: 11px; color: #e2e8f0;
+    backdrop-filter: blur(6px); text-align: right; cursor: pointer;
+    font-variant-numeric: tabular-nums;
+  }
+  #scoreMini strong { color: #4ade80; }
+  #camSwitchStrip {
+    position: fixed; left: 244px; bottom: 14px; z-index: 24;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .miniCamBtn {
+    background: rgba(12,18,26,0.74); border: 1px solid rgba(255,255,255,0.22);
+    color: #e2e8f0; font-size: 11px; font-weight: 600; padding: 4px 8px;
+    border-radius: 5px; cursor: pointer; text-align: center;
+  }
+  .miniCamBtn.active { background: rgba(14,165,233,0.85); border-color: #bae6fd; color: #fff; }
+
+  /* ---------- Mode 2 Dual Virtual Joysticks ---------- */
+  .vStick {
+    position: fixed; bottom: 142px; width: 124px; height: 124px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.34); background: rgba(12,19,28,0.28);
+    z-index: 26; display: none; touch-action: none; backdrop-filter: blur(2px);
+  }
+  .vStick.show { display: block; }
+  #stickL { left: 252px; }
+  #stickR { right: 168px; }
+  .vKnob {
+    position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px;
+    border-radius: 50%; background: rgba(255,255,255,0.68); border: 2px solid #fff;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.45); pointer-events: none;
+  }
+  .vStickLbl {
+    position: absolute; bottom: -18px; left: 0; right: 0; text-align: center;
+    font-size: 10px; color: rgba(255,255,255,0.78); text-shadow: 0 1px 2px #000;
+  }
+
+  /* ---------- Slide-out Settings & Scorecard Drawer ---------- */
+  #drawer {
+    position: fixed; top: 42px; left: 0; bottom: 0; width: 320px; z-index: 40;
+    background: var(--rc-dark-solid); border-right: 1px solid rgba(255,255,255,0.14);
+    backdrop-filter: blur(12px); transform: translateX(-102%); transition: transform .22s ease;
+    overflow-y: auto; padding: 14px 16px 24px; font-size: 12px;
+  }
+  #drawer.open { transform: translateX(0); }
+  .dwSec { margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+  .dwSec h3 { font-size: 12px; color: #38bdf8; margin-bottom: 8px; letter-spacing: 0.4px; }
+  .dwRow { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+  .dwRow label { color: #cbd5e1; display: flex; justify-content: space-between; }
+  .dwRow select, .dwRow input[type=range] { width: 100%; }
+  .dwRow select { background: #1e293b; color: #f8fafc; border: 1px solid #334155; padding: 5px 8px; border-radius: 5px; font-size: 12px; }
+  .dwGrid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .dwBtn {
+    padding: 7px 10px; border-radius: 5px; border: 1px solid rgba(255,255,255,0.18);
+    background: #1e293b; color: #f1f5f9; font-weight: 600; font-size: 12px; cursor: pointer;
+  }
+  .dwBtn.primary { background: #22a55c; border-color: #4ade80; color: #fff; }
+  .dwBtn.active { background: #0284c7; border-color: #7dd3fc; color: #fff; }
+  .chkLine { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; color: #e2e8f0; cursor: pointer; }
+  .scoreTable { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 6px; }
+  .scoreTable th, .scoreTable td { padding: 4px; border-bottom: 1px solid rgba(255,255,255,0.08); text-align: right; }
+  .scoreTable th:first-child, .scoreTable td:first-child { text-align: left; }
+  .hotkeyLine { line-height: 1.75; color: #cbd5e1; }
+  kbd { background: #334155; color: #fff; padding: 1px 5px; border-radius: 3px; font-size: 10px; border: 1px solid #475569; }
+
+  /* ---------- Toast & Loading Mask ---------- */
+  #toast {
+    position: fixed; top: 58px; left: 50%; transform: translateX(-50%) translateY(-10px); z-index: 50;
+    background: rgba(15, 23, 42, 0.90); border: 1px solid rgba(56,189,248,0.55);
+    color: #f8fafc; padding: 8px 18px; border-radius: 20px; font-size: 13px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: all .2s; backdrop-filter: blur(8px);
+    max-width: 72vw; text-align: center;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #loadingMask {
+    position: fixed; inset: 0; z-index: 60; background: #0c1319;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    transition: opacity .3s;
+  }
+  #loadingMask.hidden { opacity: 0; pointer-events: none; }
+  .spinner { width: 42px; height: 42px; border: 3px solid rgba(255,255,255,0.16); border-top-color: #22c55e; border-radius: 50%; animation: spin .9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Hide desktop clutter on small phones */
+  @media (max-width: 900px) {
+    #telemCard { grid-template-columns: repeat(3, 76px); padding: 6px 8px; }
+    #pipFrame, #miniMapBox { width: 150px; height: 84px; }
+    #pipFrame { bottom: 106px; }
+    #camSwitchStrip { left: 170px; bottom: 14px; }
+    #stickL { left: 16px; bottom: 200px; }
+    #stickR { right: 16px; bottom: 200px; }
+    #scoreMini { display: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="glCanvas"></canvas>
+
+<!-- Top Status Bar (1:1 DJI Agras RC Plus) -->
+<div id="topBar">
+  <button id="btnMenu" title="打开场景 / 气象 / 计分板抽屉">&lt;</button>
+  <div id="statusPill">作业中，手动控制</div>
+  <div id="warnBadge">!</div>
+  <a href="/nanping" style="height:28px;padding:0 11px;border-radius:5px;background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.58);color:#6ee7b7;font-weight:700;font-size:12.5px;display:inline-flex;align-items:center;gap:5px;text-decoration:none;white-space:nowrap;">🗺️ 南平适宜度选点与收益</a>
+  <a href="/ai" style="height:28px;padding:0 9px;border-radius:5px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);color:#cbd5e1;font-weight:600;font-size:12px;display:inline-flex;align-items:center;gap:4px;text-decoration:none;white-space:nowrap;">🎯 AI 起降坪</a>
+  <div class="topSpacer"></div>
+  <div class="topGroup">
+    <span>GNSS <strong id="topSat">21</strong></span>
+    <span id="topRtk" class="rtkFix">RTK FIX</span>
+    <span style="display:inline-flex;align-items:center;">
+      <span class="rcBars" id="rcBars"><span class="rcBar on" style="height:5px"></span><span class="rcBar on" style="height:8px"></span><span class="rcBar on" style="height:11px"></span><span class="rcBar on" style="height:14px"></span></span>
+      RC <span style="color:#4ade80;margin-left:3px;">4G</span>
+    </span>
+    <span class="batBox">
+      <span class="batOutline" id="batOutline"><span class="batFill" id="batFill" style="width:99%"></span></span>
+      <span id="topSoc" style="color:#4ade80;">99%</span>
+    </span>
+    <span id="topLoad">0.0kg</span>
+    <button class="topBtnIcon" id="btnAudio" title="开关旋翼与提示音效">🔊</button>
+    <button class="topBtnIcon" id="btnSticks" title="显示/隐藏美国手虚拟摇杆">🎮</button>
+    <button class="topBtnIcon" id="btnAiQuick" title="一键切换 手动 / AeroLift v2.2 RL [P]">AI</button>
+    <span class="recTag"><span class="recDot"></span><span id="recTimer">REC 00:00</span></span>
+  </div>
+</div>
+
+<!-- Top-Right Cargo Distance & Swing Card -->
+<div id="cargoCard">
+  <div class="cargoMain" id="cargoMainBox">
+    <div>
+      <div class="cargoVal" id="valCable">10.0m</div>
+      <div class="cargoLbl">货物距离</div>
+    </div>
+    <div>
+      <div class="cargoVal" id="valSwing">0.0度</div>
+      <div class="cargoLbl">摆动角度</div>
+    </div>
+  </div>
+  <div id="clrPill">树顶净空 +15.0m (冠高 0m)</div>
+</div>
+
+<!-- Center AR Reticle (Forward crosshair / Nadir 3-ring concentric drop reticle) -->
+<svg id="reticleSvg" viewBox="0 0 340 340">
+  <g id="retForward">
+    <line x1="146" y1="170" x2="162" y2="170" stroke="rgba(255,255,255,0.8)" stroke-width="2"/>
+    <line x1="178" y1="170" x2="194" y2="170" stroke="rgba(255,255,255,0.8)" stroke-width="2"/>
+    <line x1="170" y1="150" x2="170" y2="162" stroke="rgba(255,255,255,0.8)" stroke-width="2"/>
+    <line x1="170" y1="178" x2="170" y2="190" stroke="rgba(255,255,255,0.8)" stroke-width="2"/>
+  </g>
+  <g id="retNadir" style="display:none;">
+    <circle cx="170" cy="170" r="134" fill="none" stroke="rgba(255,255,255,0.58)" stroke-width="1.5"/>
+    <circle cx="170" cy="170" r="82" fill="none" stroke="rgba(255,255,255,0.74)" stroke-width="1.5"/>
+    <circle cx="170" cy="170" r="36" fill="none" stroke="rgba(255,255,255,0.9)" stroke-width="1.6"/>
+    <line x1="12" y1="170" x2="328" y2="170" stroke="rgba(255,255,255,0.42)" stroke-width="1"/>
+    <line x1="170" y1="12" x2="170" y2="328" stroke="rgba(255,255,255,0.42)" stroke-width="1"/>
+    <circle id="retSwingDot" cx="170" cy="170" r="8" fill="rgba(56,189,248,0.88)" stroke="#ffffff" stroke-width="2"/>
+  </g>
+</svg>
+
+<!-- Right Action Pills + 3 Waypoint Jump Cards (1:1 DJI RC Plus) -->
+<div id="rightPanel">
+  <button class="djiPill" id="btnJettison" title="应急弃绳脱钩"><span class="ico" style="color:#dc2626;">⚓</span><span>弃绳</span></button>
+  <button class="djiPill on" id="btnAntiSwing" title="切换主动消摆 [B]"><span class="ico">→|←</span><span>消摆</span></button>
+  <button class="djiPill" id="btnHook" title="挂钩 / 卸货 [H]"><span class="ico">⊕</span><span id="hookBtnTxt">挂钩 [H]</span></button>
+
+  <div style="height:6px;"></div>
+  <div class="wpCard" id="wpA" title="点击切 AI 飞往装货点 A">
+    <span class="wpBadge" style="background:#0ea5e9;">A</span>
+    <div><div class="wpDist" id="wpADist">0.0m</div><div class="wpDz" id="wpADz">-16.0m</div></div>
+    <span class="wpPlay">▶</span>
+  </div>
+  <div class="wpCard" id="wpB" title="点击切 AI 飞往吊点 B">
+    <span class="wpBadge" style="background:#f97316;">1</span>
+    <div><div class="wpDist" id="wpBDist">187m</div><div class="wpDz" id="wpBDz">+0.0m</div></div>
+    <span class="wpPlay">▶</span>
+  </div>
+  <div class="wpCard" id="wpH" title="点击重置到起飞点 H">
+    <span class="wpBadge" style="background:#a855f7;">2</span>
+    <div><div class="wpDist" id="wpHDist">0.0m</div><div class="wpDz" id="wpHDz">0.0m</div></div>
+    <span class="wpPlay">▶</span>
+  </div>
+</div>
+
+<!-- Bottom-Left Live Secondary PiP + Satellite Mini-Map -->
+<div id="pipFrame" title="点击切换 主屏 ↔ 画中画">
+  <div id="pipLabel">下视吊钩</div>
+  <div id="pipHint">点击切换</div>
+</div>
+<div id="miniMapBox"><canvas id="miniMapCanvas" width="216" height="118"></canvas></div>
+
+<!-- Quick Camera Mode Buttons -->
+<div id="camSwitchStrip">
+  <button class="miniCamBtn active" data-cam="forward">前视 FPV</button>
+  <button class="miniCamBtn" data-cam="nadir">下视吊钩</button>
+  <button class="miniCamBtn" data-cam="chase">第三人称</button>
+</div>
+
+<!-- Bottom-Center 360 Obstacle Radar + 2x3 Telemetry -->
+<div id="bottomCluster">
+  <canvas id="radarCanvas" width="208" height="208"></canvas>
+  <div id="telemCard">
+    <div><div class="tLbl">水平速度</div><div class="tVal" id="tVxy">0.0 m/s</div></div>
+    <div><div class="tLbl">垂直速度</div><div class="tVal" id="tVz">+0.0 m/s</div></div>
+    <div><div class="tLbl">水平距离</div><div class="tVal" id="tDist">0.0 m</div></div>
+    <div><div class="tLbl">对地高</div><div class="tVal" id="tAgl">16.0 m</div></div>
+    <div><div class="tLbl">对起飞点高</div><div class="tVal" id="tRelH">0.0 m</div></div>
+    <div><div class="tLbl">海拔高</div><div class="tVal" id="tAsl">790.0 m</div></div>
+  </div>
+</div>
+
+<!-- Bottom-Right Mini Scorecard -->
+<div id="scoreMini" title="点击展开详细计分板与 RL 对比">
+  <div>已交付 <strong id="scLaps">0</strong> 趟 · <strong id="scProf">¥0.0</strong> (<span id="scPph">0</span>/h)</div>
+  <div>评级 <strong id="scGrade">S</strong> · 最大摆 <span id="scSwg">0.0°</span> · 净空 <span id="scClr">+15m</span></div>
+</div>
+
+<!-- Toggleable Mode 2 Virtual Joysticks -->
+<div class="vStick" id="stickL"><div class="vKnob" id="knobL"></div><div class="vStickLbl">升降 / 转向</div></div>
+<div class="vStick" id="stickR"><div class="vKnob" id="knobR"></div><div class="vStickLbl">前后 / 左右</div></div>
+
+<!-- Slide-out Settings & Scorecard Drawer -->
+<div id="drawer">
+  <div class="dwSec">
+    <h3>场景与机型（500 Hz MuJoCo 真实物理）</h3>
+    <div class="dwRow">
+      <label><span>真实竹山林班 (20 选 1)</span><span id="siteMetaTxt"></span></label>
+      <select id="selSite"></select>
+    </div>
+    <div class="dwGrid2">
+      <div class="dwRow">
+        <label>机型</label>
+        <select id="selAirframe">
+          <option value="T100S" selected>T100S (100kg)</option>
+          <option value="T100">T100 (85kg)</option>
+          <option value="T70">T70 (40kg)</option>
+          <option value="Future120">Future120</option>
+        </select>
+      </div>
+      <div class="dwRow">
+        <label>天气预设</label>
+        <select id="selWeather">
+          <option value="sichuan_clear" selected>四川晴空</option>
+          <option value="sichuan_mist">山间薄雾</option>
+          <option value="morning_sun">清晨暖阳</option>
+          <option value="overcast_diffuse">阴天柔光</option>
+        </select>
+      </div>
+    </div>
+    <div class="dwRow">
+      <label><span>风速</span><strong id="lblWind">3.0 m/s</strong></label>
+      <input type="range" id="slWind" min="0" max="12" step="0.5" value="3.0" />
+    </div>
+    <div class="dwRow">
+      <label><span>挂钩载荷</span><strong id="lblPayload">85 kg</strong></label>
+      <input type="range" id="slPayload" min="35" max="115" step="5" value="85" />
+    </div>
+    <div class="dwGrid2">
+      <button class="dwBtn primary" id="btnApply">加载场景</button>
+      <button class="dwBtn" id="btnReset">重置航次 [R]</button>
+    </div>
+  </div>
+
+  <div class="dwSec">
+    <h3>控制模式（随时无缝接管）</h3>
+    <div class="dwGrid2" style="grid-template-columns:1fr 1fr 1fr;">
+      <button class="dwBtn active" data-mode="manual">手动飞</button>
+      <button class="dwBtn" data-mode="rl_v22">RL v2.2</button>
+      <button class="dwBtn" data-mode="v5">V5 飞手</button>
+    </div>
+    <div style="margin-top:8px;">
+      <label class="chkLine"><input type="checkbox" id="chkAutoNadir" checked /> 进点悬停自动切下视挂钩视角</label>
+      <label class="chkLine"><input type="checkbox" id="chkArms" checked /> 前视顶角显示碳纤维旋翼掠影</label>
+      <label class="chkLine"><input type="checkbox" id="chkGuides" checked /> 显示 A/B 地面引导圈与推荐越冠虚线</label>
+      <label class="chkLine"><input type="checkbox" id="chkSticks" /> 显示美国手双虚拟摇杆（鼠标/触屏）</label>
+    </div>
+  </div>
+
+  <div class="dwSec">
+    <h3>成绩单 vs AeroLift v2.2 RL & 实飞中位</h3>
+    <div id="benchBox" style="color:#cbd5e1;font-size:11px;line-height:1.6;"></div>
+    <table class="scoreTable">
+      <thead><tr><th>#趟</th><th>耗时</th><th>载荷</th><th>最大摆</th><th>最低净空</th><th>收入</th></tr></thead>
+      <tbody id="lapTableBody"><tr><td colspan="6" style="text-align:center;color:#64748b;">飞到 B 点按 [H] 挂钩，飞回 A 点卸货计分</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="dwSec" style="border-bottom:none;">
+    <h3>操作快捷键</h3>
+    <div class="hotkeyLine">
+      <kbd>W</kbd><kbd>S</kbd><kbd>A</kbd><kbd>D</kbd> 前后左右 · <kbd>F</kbd> 加速<br/>
+      <kbd>Space</kbd>/<kbd>Shift</kbd> 上升 / 下降 · <kbd>Q</kbd><kbd>E</kbd> 转向<br/>
+      <kbd>H</kbd> 挂钩 / 卸货 · <kbd>B</kbd> 消摆开关<br/>
+      <kbd>C</kbd> 切视角 · <kbd>P</kbd> 切 AI 自动飞 · <kbd>R</kbd> 重置<br/>
+      鼠标拖动画面可转向 · 外接 USB 手柄自动识别
+    </div>
+    <div style="margin-top:8px;color:#64748b;font-size:11px;">
+      <a href="/legacy" style="color:#38bdf8;text-decoration:none;">↗ 切换旧版 2D 遥测监控</a>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="loadingMask">
+  <div class="spinner"></div>
+  <div style="font-size:16px;font-weight:700;">正在加载竹山 3D 地形、Meta 1m 毛竹林与 500 Hz MuJoCo…</div>
+  <div style="font-size:12px;color:#94a3b8;" id="loadSub">准备连接 wss://</div>
+</div>
+
+<script src="/static/three.min.js"></script>
+<script>
+(() => {
+  "use strict";
+
+  // ---------------- Weather Presets (aligned with world_model_renderer.py!)
+  const WEATHERS = {
+    sichuan_clear:   { bg: 0x8bb4cf, top: 0x265d9c, mid: 0x7db3d4, bot: 0xd9e8f2, fog: 0x99bbd1, fogD: 0.00115, sunCol: 0xfff3d8, sunI: 1.48, sunPos: [260, 320, 210], hemiTop: 0xdbeafe, hemiBot: 0x1e3824, hemiI: 0.85, exp: 1.00 },
+    sichuan_mist:    { bg: 0x9aaab6, top: 0x627a8c, mid: 0x95a8b6, bot: 0xcbd5dc, fog: 0x9aaab6, fogD: 0.00225, sunCol: 0xf1f5f9, sunI: 0.92, sunPos: [180, 360, 140], hemiTop: 0xd4dee6, hemiBot: 0x26382b, hemiI: 1.05, exp: 0.98 },
+    morning_sun:     { bg: 0xaab4c2, top: 0x3b638f, mid: 0xc9a58b, bot: 0xf3dcc5, fog: 0xbdaea4, fogD: 0.00145, sunCol: 0xffd7a3, sunI: 1.55, sunPos: [420, 165, 190], hemiTop: 0xffe4c4, hemiBot: 0x1d3322, hemiI: 0.78, exp: 0.96 },
+    overcast_diffuse:{ bg: 0x8fa1ad, top: 0x6f8394, mid: 0x94a4af, bot: 0xbec9d1, fog: 0x92a3af, fogD: 0.00130, sunCol: 0xf4f7fa, sunI: 0.80, sunPos: [120, 420, 120], hemiTop: 0xe2e8f0, hemiBot: 0x273b2c, hemiI: 1.15, exp: 1.02 },
+  };
+
+  // ---------------- State
+  let renderer, scene, mainCam, pipCam, dirLight, hemiLight, skyMat;
+  let terrainGroup, forestGroup, propsGroup, droneGroup, cableLine, cableGeo, hookMesh, bundleGroup, padAMesh, padBMesh, pathArc;
+  let rotorDiscs = [], fpvArmsGroup, windPts, windArr;
+  let bambooMeshCache = null;
+  let instancedForest = []; // { mesh, baseMats, count }
+  let sitesList = [], curSiteData = null, curSiteId = "A0009_S0026", curAirframe = "T100S", curMode = "manual";
+  let curWeather = "sichuan_clear";
+  let camMode = "forward"; // forward | nadir | chase
+  let antiSwing = true, showArms = true, showGuides = true, autoNadir = true;
+  let autoSwitchedToNadir = false;
+  let ws = null, curFrame = null, prevFrame = null, lastFrameMs = 0, lastToastId = 0;
+  let playerYawDeg = 0, keys = {}, dragYaw = false, lastDragX = 0;
+  let smoothUav = new THREE.Vector3(0, 16, 0);
+  let flownXY = []; // [{x,y}]
+  let miniMapImg = null, miniMapReady = false;
+  let stickL = { x: 0, y: 0 }, stickR = { x: 0, y: 0 };
+  let audioCtx = null, rotorOsc = null, rotorGain = null, audioOn = false;
+  let recTimer = null, toastTimer = null;
+  let zGridMeta = null;
+
+  // Helpers: MuJoCo ENU (x,y,z_up) <-> Three.js (x, z_up, -y)
+  const enuTo3 = (x, y, z) => new THREE.Vector3(x, z, -y);
+  const sampleZ = (x, y) => {
+    if (!zGridMeta) return 0;
+    const { x_min, x_max, y_min, y_max, nx, ny, z_grid } = zGridMeta;
+    const fx = Math.max(0, Math.min(nx - 1.0001, (x - x_min) / Math.max(x_max - x_min, 1e-6) * (nx - 1)));
+    const fy = Math.max(0, Math.min(ny - 1.0001, (y - y_min) / Math.max(y_max - y_min, 1e-6) * (ny - 1)));
+    const ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy;
+    const v00 = z_grid[iy * nx + ix], v10 = z_grid[iy * nx + ix + 1];
+    const v01 = z_grid[(iy + 1) * nx + ix], v11 = z_grid[(iy + 1) * nx + ix + 1];
+    return (1 - ty) * ((1 - tx) * v00 + tx * v10) + ty * ((1 - tx) * v01 + tx * v11);
+  };
+
+  // ---------------- WebGL Init
+  function initThree() {
+    const canvas = document.getElementById("glCanvas");
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.0;
+    if (THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
+
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x8bb4cf);
+    scene.fog = new THREE.FogExp2(0x99bbd1, 0.00115);
+
+    mainCam = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.25, 3600);
+    pipCam = new THREE.PerspectiveCamera(64, 216 / 122, 0.25, 3000);
+
+    // Sky Dome
+    const skyGeo = new THREE.SphereGeometry(2200, 32, 16);
+    skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false,
+      uniforms: {
+        topColor: { value: new THREE.Color(0x265d9c) },
+        midColor: { value: new THREE.Color(0x7db3d4) },
+        botColor: { value: new THREE.Color(0xd9e8f2) },
+      },
+      vertexShader: "varying vec3 vW; void main(){ vec4 wp = modelMatrix * vec4(position,1.0); vW = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }",
+      fragmentShader: "uniform vec3 topColor, midColor, botColor; varying vec3 vW; void main(){ float h = clamp(normalize(vW).y, 0.0, 1.0); vec3 c = h < 0.28 ? mix(botColor, midColor, h/0.28) : mix(midColor, topColor, (h-0.28)/0.72); gl_FragColor = vec4(c, 1.0); }",
+    });
+    scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+    hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e3824, 0.85);
+    scene.add(hemiLight);
+    dirLight = new THREE.DirectionalLight(0xfff3d8, 1.48);
+    dirLight.position.set(260, 320, 210);
+    scene.add(dirLight);
+
+    terrainGroup = new THREE.Group();
+    forestGroup = new THREE.Group();
+    propsGroup = new THREE.Group();
+    scene.add(terrainGroup, forestGroup, propsGroup);
+
+    buildDroneMesh();
+    buildCableAndBundle();
+    buildWindParticles();
+    applyWeather(curWeather);
+
+    window.addEventListener("resize", () => {
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      mainCam.aspect = window.innerWidth / window.innerHeight;
+      mainCam.updateProjectionMatrix();
+    });
+  }
+
+  function applyWeather(name) {
+    curWeather = name;
+    const w = WEATHERS[name] || WEATHERS.sichuan_clear;
+    scene.background.setHex(w.bg);
+    scene.fog.color.setHex(w.fog);
+    scene.fog.density = w.fogD;
+    skyMat.uniforms.topColor.value.setHex(w.top);
+    skyMat.uniforms.midColor.value.setHex(w.mid);
+    skyMat.uniforms.botColor.value.setHex(w.bot);
+    dirLight.color.setHex(w.sunCol);
+    dirLight.intensity = w.sunI;
+    dirLight.position.set(...w.sunPos);
+    hemiLight.color.setHex(w.hemiTop);
+    hemiLight.groundColor.setHex(w.hemiBot);
+    hemiLight.intensity = w.hemiI;
+    renderer.toneMappingExposure = w.exp;
+  }
+
+  function buildDroneMesh() {
+    droneGroup = new THREE.Group();
+    const carbon = new THREE.MeshStandardMaterial({ color: 0x1a222b, roughness: 0.42, metalness: 0.55 });
+    const agrasGreen = new THREE.MeshStandardMaterial({ color: 0x1f2933, roughness: 0.45, metalness: 0.4 });
+    const orangeAcc = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.35 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.34, 0.88), agrasGreen);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.44, 0.16, 8), orangeAcc);
+    cap.position.y = 0.24;
+    droneGroup.add(body, cap);
+
+    const nose = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.12, 0.24), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+    nose.position.set(0.46, 0.02, 0);
+    droneGroup.add(nose);
+
+    const skidMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.45 });
+    for (const s of [-1, 1]) {
+      const skid = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 1.05, 8), skidMat);
+      skid.rotation.z = Math.PI / 2;
+      skid.position.set(0, -0.44, s * 0.42);
+      droneGroup.add(skid);
+    }
+
+    const armAngles = [45, 135, 225, 315];
+    const rotorMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.26, side: THREE.DoubleSide });
+    const bladeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+    armAngles.forEach((deg, idx) => {
+      const rad = deg * Math.PI / 180;
+      const mx = Math.cos(rad) * 1.15, mz = Math.sin(rad) * 1.15;
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.048, 1.25, 7), carbon);
+      arm.position.set(mx * 0.52, 0.04, mz * 0.52);
+      arm.rotation.z = Math.PI / 2;
+      arm.rotation.y = -rad;
+      const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.18, 10), carbon);
+      motor.position.set(mx, 0.13, mz);
+      const rg = new THREE.Group();
+      rg.position.set(mx, 0.24, mz);
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(0.68, 18), rotorMat);
+      disc.rotation.x = -Math.PI / 2;
+      const b1 = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.015, 0.07), bladeMat);
+      const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.015, 1.32), bladeMat);
+      rg.add(disc, b1, b2);
+      const led = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8),
+        new THREE.MeshBasicMaterial({ color: (idx === 0 || idx === 3) ? 0x22c55e : 0xef4444 }));
+      led.position.set(mx, 0.04, mz);
+      droneGroup.add(arm, motor, rg, led);
+      rotorDiscs.push(rg);
+    });
+    scene.add(droneGroup);
+
+    // Subtle dark-carbon front rotor corner tips mounted in Forward FPV camera space
+    fpvArmsGroup = new THREE.Group();
+    const fpvCarbon = new THREE.MeshBasicMaterial({ color: 0x10151b });
+    const fpvDiscMat = new THREE.MeshBasicMaterial({ color: 0x1e293b, transparent: true, opacity: 0.30, side: THREE.DoubleSide });
+    for (const side of [-1, 1]) {
+      const a = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.58, 6), fpvCarbon);
+      a.position.set(side * 0.62, 0.41, -0.78);
+      a.rotation.z = side * 1.18;
+      a.rotation.x = 0.25;
+      const d = new THREE.Mesh(new THREE.CircleGeometry(0.24, 18), fpvDiscMat);
+      d.position.set(side * 0.78, 0.45, -0.86);
+      d.rotation.x = -Math.PI / 2 + 0.35;
+      fpvArmsGroup.add(a, d);
+    }
+    mainCam.add(fpvArmsGroup);
+    scene.add(mainCam);
+  }
+
+  function buildCableAndBundle() {
+    const pts = new Float32Array(10 * 3);
+    cableGeo = new THREE.BufferGeometry();
+    cableGeo.setAttribute("position", new THREE.BufferAttribute(pts, 3));
+    cableLine = new THREE.Line(cableGeo, new THREE.LineBasicMaterial({ color: 0xdfd7aa, linewidth: 2 }));
+    scene.add(cableLine);
+
+    hookMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.28, 8),
+      new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.35 }));
+    scene.add(hookMesh);
+
+    bundleGroup = new THREE.Group();
+    const gMat1 = new THREE.MeshStandardMaterial({ color: 0x4b5f24, roughness: 0.70 });
+    const gMat2 = new THREE.MeshStandardMaterial({ color: 0x6b6032, roughness: 0.74 });
+    const strapMat = new THREE.MeshStandardMaterial({ color: 0xe6a10a, roughness: 0.55 });
+    for (let i = 0; i < 11; i++) {
+      const a = (i / 11) * Math.PI * 2;
+      const r = i < 7 ? 0.14 : 0.06;
+      const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.068, 5.4, 6), i % 2 ? gMat1 : gMat2);
+      stalk.rotation.z = Math.PI / 2;
+      stalk.position.set(0, Math.sin(a) * r, Math.cos(a) * r);
+      bundleGroup.add(stalk);
+    }
+    for (const sx of [-0.95, 0.95]) {
+      const strap = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.036, 6, 14), strapMat);
+      strap.rotation.y = Math.PI / 2;
+      strap.position.x = sx;
+      bundleGroup.add(strap);
+    }
+    scene.add(bundleGroup);
+  }
+
+  function buildWindParticles() {
+    const N = 260;
+    windArr = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) {
+      windArr[i * 3] = (Math.random() - 0.5) * 160;
+      windArr[i * 3 + 1] = (Math.random() - 0.5) * 55;
+      windArr[i * 3 + 2] = (Math.random() - 0.5) * 160;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(windArr, 3));
+    windPts = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xeef6ff, size: 0.35, transparent: true, opacity: 0.38 }));
+    scene.add(windPts);
+  }
+
+  // Smooth multi-octave Sichuan ridge heightfield for distant horizon skirt
+  function fbmRidge(x, y) {
+    let h = 0;
+    h += 82.0 * (0.5 + 0.5 * Math.sin(0.0018 * x + 0.0014 * y + 0.7)) * Math.cos(0.0013 * x - 0.0020 * y);
+    h += 44.0 * Math.sin(0.0036 * x - 0.0024 * y + 1.4) * Math.cos(0.0029 * y + 0.4);
+    h += 20.0 * Math.sin(0.0068 * x + 0.0055 * y + 2.1);
+    return h;
+  }
+
+  function clearGroup(grp) {
+    while (grp.children.length > 0) {
+      const ch = grp.children[0];
+      grp.remove(ch);
+      if (ch.geometry) ch.geometry.dispose();
+    }
+  }
+
+  function makeBambooGeom(variant) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(variant.positions, 3));
+    g.setAttribute("normal", new THREE.Float32BufferAttribute(variant.normals, 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(variant.colors, 3));
+    return g;
+  }
+
+  async function ensureBambooMeshes() {
+    if (bambooMeshCache) return bambooMeshCache;
+    try {
+      const r = await fetch("/api/assets/bamboo_meshes.json");
+      bambooMeshCache = await r.json();
+    } catch (e) {
+      bambooMeshCache = { variants: [] };
+    }
+    return bambooMeshCache;
+  }
+
+  async function loadScene3D(siteId) {
+    document.getElementById("loadSub").textContent = `正在下载 ${siteId} 地形、Meta 1m 毛竹林与卫星底图…`;
+    const npTok = (window.__NP_TOKEN__ && siteId === window.__NP_TOKEN__) ? window.__NP_TOKEN__ : null;
+    const scUrl = npTok ? `/api/ai/scene3d/${encodeURIComponent(npTok)}` : `/api/site/${encodeURIComponent(siteId)}/scene3d`;
+    const [sc, bm] = await Promise.all([
+      fetch(scUrl).then(r => r.json()),
+      ensureBambooMeshes(),
+    ]);
+    curSiteData = sc;
+    zGridMeta = sc;
+    flownXY = [];
+    clearGroup(terrainGroup);
+    clearGroup(forestGroup);
+    clearGroup(propsGroup);
+    instancedForest = [];
+
+    const { x_min, x_max, y_min, y_max, nx, ny, z_grid, pad_A, pad_B, plants } = sc;
+    const width = x_max - x_min, depth = y_max - y_min;
+    const cx = 0.5 * (x_min + x_max), cy = 0.5 * (y_min + y_max);
+
+    // 1) FABDEM Terrain Mesh with Esri z17 true-color texture
+    const geo = new THREE.PlaneGeometry(width, depth, nx - 1, ny - 1);
+    geo.rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position;
+    for (let r = 0; r < ny; r++) {
+      const srcR = (ny - 1) - r; // row0=+Y in PlaneGeometry
+      for (let c = 0; c < nx; c++) {
+        const idx = r * nx + c;
+        pos.setY(idx, z_grid[srcR * nx + c]);
+      }
+    }
+    geo.computeVertexNormals();
+    const texUrl = npTok ? `/api/nanping/scene_texture/${encodeURIComponent(npTok)}.jpg` : `/api/site/${encodeURIComponent(siteId)}/texture.jpg`;
+    const tex = new THREE.TextureLoader().load(texUrl);
+    if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 4;
+    const tMesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.94, metalness: 0.02 }));
+    tMesh.position.set(cx, 0, -cy);
+    terrainGroup.add(tMesh);
+
+    // 2) Seamless 3.2 km Concentric Sichuan Mountain Horizon Skirt!
+    const zMed = z_grid.reduce((a, b) => a + b, 0) / Math.max(z_grid.length, 1);
+    const hx = 0.5 * width, hy = 0.5 * depth;
+    const nAng = 128;
+    const radii = [0.995, 1.01, 1.06, 1.18, 1.38, 1.72, 2.25, 2.95, 3.85, 4.95, 6.20, 7.60];
+    const skVerts = [], skCols = [], skIdx = [];
+    for (let ri = 0; ri < radii.length; ri++) {
+      const rs = radii[ri];
+      const b = Math.min(1, Math.max(0, (rs - 1.06) / 2.2));
+      const bs = b * b * (3 - 2 * b);
+      const lift = 14.0 * Math.pow(Math.max(0, rs - 1.45), 1.06);
+      for (let ai = 0; ai < nAng; ai++) {
+        const ang = (2 * Math.PI * ai) / nAng;
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        const m = Math.max(Math.abs(ca) / hx, Math.abs(sa) / hy, 1e-6);
+        const bx = cx + ca / m, by = cy + sa / m;
+        const px = cx + (bx - cx) * rs, py = cy + (by - cy) * rs;
+        const ze = sampleZ(bx, by);
+        const zf = zMed + lift + fbmRidge(px, py);
+        const pz = ri <= 1 ? (ze - (ri === 0 ? 0.45 : 0.14)) : ((1 - bs) * (ze - 0.14) + bs * zf);
+        skVerts.push(px, pz, -py);
+        const nCol = 0.5 + 0.5 * Math.sin(0.015 * px + 0.012 * py) * Math.cos(0.009 * px - 0.017 * py);
+        skCols.push(0.11 + 0.09 * nCol, 0.24 + 0.12 * nCol, 0.11 + 0.05 * nCol);
+      }
+    }
+    for (let ri = 0; ri < radii.length - 1; ri++) {
+      for (let ai = 0; ai < nAng; ai++) {
+        const a2 = (ai + 1) % nAng;
+        const i00 = ri * nAng + ai, i01 = ri * nAng + a2;
+        const i10 = (ri + 1) * nAng + ai, i11 = (ri + 1) * nAng + a2;
+        skIdx.push(i00, i01, i11, i00, i11, i10);
+      }
+    }
+    const skGeo = new THREE.BufferGeometry();
+    skGeo.setAttribute("position", new THREE.Float32BufferAttribute(skVerts, 3));
+    skGeo.setAttribute("color", new THREE.Float32BufferAttribute(skCols, 3));
+    skGeo.setIndex(skIdx);
+    skGeo.computeVertexNormals();
+    const skMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0.0, side: THREE.DoubleSide });
+    terrainGroup.add(new THREE.Mesh(skGeo, skMat));
+
+    // 3) Real Blender Mao-Bamboo Clumps (THREE.InstancedMesh — ZERO dodecahedron balls!)
+    const vars = (bm && bm.variants && bm.variants.length) ? bm.variants : null;
+    if (vars && plants.length > 0) {
+      const buckets = [[], []];
+      plants.forEach((p, idx) => buckets[(p[5] || idx) % vars.length].push(p));
+      const dummy = new THREE.Object3D();
+      const col = new THREE.Color();
+      buckets.forEach((list, vi) => {
+        if (!list.length) return;
+        const g = makeBambooGeom(vars[vi]);
+        const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.84, metalness: 0.02, side: THREE.DoubleSide });
+        const im = new THREE.InstancedMesh(g, mat, list.length);
+        list.forEach((p, i) => {
+          const [px, py, pz, ph, pr] = p;
+          dummy.position.set(px, pz, -py);
+          dummy.rotation.set(((i * 17) % 10 - 5) * 0.012, (i * 2.39996) % (Math.PI * 2), ((i * 29) % 10 - 5) * 0.012);
+          dummy.scale.set(pr * 0.95, ph, pr * 0.95);
+          dummy.updateMatrix();
+          im.setMatrixAt(i, dummy.matrix);
+          const shade = 0.82 + ((i * 19) % 100) / 260;
+          col.setRGB(shade, shade * (0.97 + ((i * 7) % 10) * 0.008), shade * 0.92);
+          if (im.setColorAt) im.setColorAt(i, col);
+        });
+        im.instanceMatrix.needsUpdate = true;
+        if (im.instanceColor) im.instanceColor.needsUpdate = true;
+        forestGroup.add(im);
+      });
+    }
+
+    // 4) Authentic Pad A (Rural Concrete Road + Staging Tarp + Bamboo Stack + White Flatbed Truck)
+    const roadMat = new THREE.MeshStandardMaterial({ color: 0x7c7972, roughness: 0.92 });
+    const rdVerts = [], rdIdx = [];
+    for (let i = 0; i <= 40; i++) {
+      const xi = pad_A[0] - 58 + (i / 40) * 120;
+      const yc = pad_A[1] - 5.2 + 1.6 * Math.sin(0.06 * xi);
+      const ef = Math.min(1, Math.min(i, 40 - i) / 6);
+      const zl = -0.10 + 0.22 * ef;
+      rdVerts.push(xi, sampleZ(xi, yc - 2.2) + zl, -(yc - 2.2));
+      rdVerts.push(xi, sampleZ(xi, yc + 2.2) + zl, -(yc + 2.2));
+      if (i < 40) {
+        const b = i * 2;
+        rdIdx.push(b, b + 1, b + 3, b, b + 3, b + 2);
+      }
+    }
+    const rdGeo = new THREE.BufferGeometry();
+    rdGeo.setAttribute("position", new THREE.Float32BufferAttribute(rdVerts, 3));
+    rdGeo.setIndex(rdIdx);
+    rdGeo.computeVertexNormals();
+    propsGroup.add(new THREE.Mesh(rdGeo, roadMat));
+
+    const tarp = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.08, 3.0), new THREE.MeshStandardMaterial({ color: 0x264166, roughness: 0.72 }));
+    tarp.position.set(pad_A[0], sampleZ(pad_A[0], pad_A[1]) + 0.08, -pad_A[1]);
+    propsGroup.add(tarp);
+
+    // Roadside bamboo pole pile
+    const pG = new THREE.MeshStandardMaterial({ color: 0x526425, roughness: 0.65 });
+    const pT = new THREE.MeshStandardMaterial({ color: 0x7a683a, roughness: 0.70 });
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 6 - row; col++) {
+        const px = pad_A[0] + 6.5, py = pad_A[1] - 1.2 + (col - (5 - row) * 0.5) * 0.20;
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.075, 5.8, 6), (row + col) % 2 ? pG : pT);
+        pole.rotation.z = Math.PI / 2;
+        pole.position.set(px, sampleZ(px, py) + 0.14 + row * 0.16, -py);
+        propsGroup.add(pole);
+      }
+    }
+    // White rural flatbed pickup
+    const truck = new THREE.Group();
+    const twMat = new THREE.MeshStandardMaterial({ color: 0xdbe0e4, roughness: 0.45 });
+    const tdMat = new THREE.MeshStandardMaterial({ color: 0x20262d, roughness: 0.68 });
+    const tBed = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.42, 1.72), twMat); tBed.position.set(0, 0.82, 0);
+    const tCab = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.15, 1.66), twMat); tCab.position.set(2.15, 1.22, 0);
+    const tCh = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.34, 1.48), tdMat); tCh.position.set(0.65, 0.46, 0);
+    const tGl = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.48, 1.50), tdMat); tGl.position.set(2.40, 1.42, 0);
+    truck.add(tBed, tCab, tCh, tGl);
+    truck.position.set(pad_A[0] - 8.5, sampleZ(pad_A[0] - 8.5, pad_A[1] - 6.0) + 0.05, -(pad_A[1] - 6.0));
+    propsGroup.add(truck);
+
+    // 5) Authentic Pad B felled-bamboo clearing (matches real 31fcc134!)
+    for (let i = 0; i < 34; i++) {
+      const ang = (i * 1.17) % Math.PI;
+      const fx = pad_B[0] + Math.sin(i * 3.1) * 4.2;
+      const fy = pad_B[1] + Math.cos(i * 2.3) * 4.2;
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.055, 3.0 + (i % 4) * 0.7, 5), i % 2 ? pG : pT);
+      pole.rotation.z = Math.PI / 2;
+      pole.rotation.y = ang;
+      pole.position.set(fx, sampleZ(fx, fy) + 0.09 + (i % 3) * 0.04, -fy);
+      propsGroup.add(pole);
+    }
+
+    // 6) Subtle toggleable ground AR rings & dashed canopy-safe guide curve
+    const makeRing = (p, color) => {
+      const g = new THREE.Group();
+      g.position.set(p[0], p[2] + 0.35, -p[1]);
+      const r = new THREE.Mesh(new THREE.RingGeometry(6.8, 7.6, 36),
+        new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.72 }));
+      r.rotation.x = -Math.PI / 2;
+      g.add(r);
+      return g;
+    };
+    padAMesh = makeRing(pad_A, 0x0ea5e9);
+    padBMesh = makeRing(pad_B, 0xf97316);
+    propsGroup.add(padAMesh, padBMesh);
+
+    const arcPts = [];
+    const prof = sc.profile;
+    const dist = Math.max(sc.distance_m, 1);
+    for (let i = 0; i < prof.s.length; i++) {
+      const u = prof.s[i] / dist;
+      const x = pad_A[0] + u * (pad_B[0] - pad_A[0]);
+      const y = pad_A[1] + u * (pad_B[1] - pad_A[1]);
+      arcPts.push(new THREE.Vector3(x, prof.z[i] + prof.chm[i] + 12.0, -y));
+    }
+    pathArc = new THREE.Line(new THREE.BufferGeometry().setFromPoints(arcPts),
+      new THREE.LineDashedMaterial({ color: 0x38bdf8, dashSize: 5, gapSize: 4, transparent: true, opacity: 0.55 }));
+    pathArc.computeLineDistances();
+    propsGroup.add(pathArc);
+    padAMesh.visible = padBMesh.visible = pathArc.visible = showGuides;
+
+    // Load Esri z17 mini-map texture
+    miniMapReady = false;
+    miniMapImg = new Image();
+    miniMapImg.onload = () => { miniMapReady = true; };
+    miniMapImg.src = texUrl;
+
+    // Update site metadata & benchmark box in drawer
+    document.getElementById("siteMetaTxt").textContent = `${sc.distance_m}m · Δh${sc.dz_m}m · ${sc.slope_deg}°`;
+    const b = sc.benchmarks;
+    document.getElementById("benchBox").innerHTML =
+      `• 实飞对标：${b.n_real_flights > 0 ? b.n_real_flights + " 条真实架次 · 中位 " + b.real_lap_s_med + "s/趟 · 约 ¥" + b.real_pph_est + "/h" : "暂无同林班实飞记录"}<br/>` +
+      `• AeroLift v2.2 RL 目标：摆角 ≤ <b>${b.rl_target_swing_deg}°</b>，巡航净空 ≥ <b>+${b.rl_target_clr_m}m</b>`;
+
+    playerYawDeg = Math.atan2(pad_B[1] - pad_A[1], pad_B[0] - pad_A[0]) * 180 / Math.PI;
+    smoothUav.set(pad_A[0], pad_A[2] + 16, -pad_A[1]);
+  }
+
+  // ---------------- WebSocket
+  function connectAndStart() {
+    if (ws) { try { ws.close(); } catch (e) {} }
+    flownXY = [];
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    ws = new WebSocket(`${proto}//${location.host}/ws/sim`);
+    ws.onopen = () => {
+      const startMsg = {
+        cmd: "start", airframe: curAirframe, control_mode: curMode,
+        wind_ms: parseFloat(document.getElementById("slWind").value),
+        payload_kg: parseFloat(document.getElementById("slPayload").value),
+        anti_swing: antiSwing,
+      };
+      if (window.__NP_TOKEN__ && curSiteId === window.__NP_TOKEN__) {
+        startMsg.scene_token = window.__NP_TOKEN__;
+      } else {
+        startMsg.site_id = curSiteId;
+      }
+      ws.send(JSON.stringify(startMsg));
+    };
+    ws.onmessage = (ev) => {
+      const d = JSON.parse(ev.data);
+      if (d.type === "status") {
+        if (d.state === "running") {
+          document.getElementById("loadingMask").classList.add("hidden");
+        } else if (d.state === "error" || d.state === "finished") {
+          showToast(d.message);
+        }
+      } else if (d.type === "session_meta") {
+        playerYawDeg = d.heading_ab_deg;
+      } else if (d.type === "frame") {
+        prevFrame = curFrame || d;
+        curFrame = d;
+        lastFrameMs = performance.now();
+        updateHud(d);
+      }
+    };
+    ws.onerror = () => showToast("WebSocket 连接波动，请点击[加载场景]重连");
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 3600);
+  }
+
+  // ---------------- Optional Web Audio Synthesizer
+  function playBeep(freq, dur, vol = 0.08) {
+    if (!audioOn || !audioCtx) return;
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.frequency.value = freq; g.gain.value = vol;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  }
+  function toggleAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      rotorOsc = audioCtx.createOscillator();
+      rotorGain = audioCtx.createGain();
+      rotorOsc.type = "sawtooth";
+      const filt = audioCtx.createBiquadFilter();
+      filt.type = "lowpass"; filt.frequency.value = 180;
+      rotorOsc.frequency.value = 62; rotorGain.gain.value = 0.0;
+      rotorOsc.connect(filt); filt.connect(rotorGain); rotorGain.connect(audioCtx.destination);
+      rotorOsc.start();
+    }
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    audioOn = !audioOn;
+    document.getElementById("btnAudio").classList.toggle("active", audioOn);
+    rotorGain.gain.value = audioOn ? 0.025 : 0;
+    showToast(audioOn ? "音效已开启（随功率变速）" : "音效已静音");
+  }
+
+  // ---------------- Keyboard + Gamepad + Mode 2 Virtual Sticks (20 Hz)
+  setInterval(() => {
+    if (!ws || ws.readyState !== 1 || curMode !== "manual") return;
+    let fwd = -stickR.y, right = stickR.x, up = -stickL.y, yawIn = -stickL.x;
+    if (keys["KeyW"] || keys["ArrowUp"]) fwd += 1;
+    if (keys["KeyS"] || keys["ArrowDown"]) fwd -= 1;
+    if (keys["KeyD"]) right += 1;
+    if (keys["KeyA"]) right -= 1;
+    if (keys["Space"]) up += 1;
+    if (keys["ShiftLeft"] || keys["ShiftRight"] || keys["KeyZ"]) up -= 1;
+    if (keys["KeyQ"] || keys["ArrowLeft"]) yawIn += 1;
+    if (keys["KeyE"] || keys["ArrowRight"]) yawIn -= 1;
+
+    // HTML5 Gamepad API (Mode 2)
+    const gps = navigator.getGamepads ? navigator.getGamepads() : [];
+    for (const gp of gps) {
+      if (!gp) continue;
+      const dz = v => Math.abs(v) < 0.12 ? 0 : v;
+      yawIn -= dz(gp.axes[0] || 0);
+      up -= dz(gp.axes[1] || 0);
+      right += dz(gp.axes[2] || 0);
+      fwd -= dz(gp.axes[3] || 0);
+      break;
+    }
+    playerYawDeg = ((playerYawDeg + yawIn * 3.1) % 360 + 360) % 360;
+    const spdXY = keys["KeyF"] ? 14.0 : 10.5;
+    const spdZ = 4.4;
+    const rad = playerYawDeg * Math.PI / 180;
+    let vx = (fwd * Math.cos(rad) + right * Math.sin(rad)) * spdXY;
+    let vy = (fwd * Math.sin(rad) - right * Math.cos(rad)) * spdXY;
+    const mag = Math.hypot(vx, vy);
+    if (mag > spdXY) { vx *= spdXY / mag; vy *= spdXY / mag; }
+    const vz = Math.max(-1, Math.min(1, up)) * spdZ;
+    ws.send(JSON.stringify({ cmd: "manual_input", vx, vy, vz, yaw_deg: playerYawDeg }));
+  }, 50);
+
+  // ---------------- Update 1:1 DJI RC Plus UI
+  function updateHud(f) {
+    if (f.toast_id && f.toast_id !== lastToastId) {
+      lastToastId = f.toast_id;
+      showToast(f.toast);
+      if (f.toast.includes("挂钩成功")) playBeep(880, 0.14);
+      if (f.toast.includes("交付成功")) { playBeep(660, 0.10); setTimeout(() => playBeep(990, 0.18), 110); }
+    }
+    // Status pill
+    const sp = document.getElementById("statusPill");
+    if (f.mode === "manual") {
+      sp.textContent = "作业中，手动控制";
+      sp.className = "";
+    } else {
+      sp.textContent = f.mode === "rl_v22" ? "作业中，自动航线 · AeroLift v2.2" : "作业中，自动航线 · V5 飞手";
+      sp.className = "auto";
+    }
+    // Warning badge
+    const inCruise = (f.dist_a > 16 && f.dist_b > 16);
+    const warn = f.swing_deg > 16 || (inCruise && f.canopy_clr_m < 4.5) || f.rtk_code < 2;
+    document.getElementById("warnBadge").classList.toggle("show", warn);
+
+    // Top telemetry
+    document.getElementById("topSat").textContent = f.sat_cnt;
+    const rtkEl = document.getElementById("topRtk");
+    rtkEl.textContent = f.rtk_code === 2 ? "RTK FIX" : (f.rtk_code === 1 ? "RTK FLOAT" : "GNSS SGL");
+    rtkEl.className = f.rtk_code === 2 ? "rtkFix" : (f.rtk_code === 1 ? "rtkFloat" : "rtkSingle");
+    const bars = document.getElementById("rcBars").children;
+    for (let i = 0; i < 4; i++) bars[i].classList.toggle("on", i < (f.rc_bars || 4));
+    const socCol = f.soc_pct > 30 ? "#4ade80" : (f.soc_pct > 18 ? "#facc15" : "#f87171");
+    document.getElementById("batFill").style.width = `${Math.max(2, Math.min(100, f.soc_pct))}%`;
+    document.getElementById("batFill").style.background = socCol;
+    document.getElementById("batOutline").style.borderColor = socCol;
+    document.getElementById("topSoc").textContent = `${Math.round(f.soc_pct)}%`;
+    document.getElementById("topSoc").style.color = socCol;
+    document.getElementById("topLoad").textContent = `${f.payload_kg.toFixed(1)}kg`;
+    const mm = String(Math.floor(f.t / 60)).padStart(2, "0");
+    const ss = String(Math.floor(f.t % 60)).padStart(2, "0");
+    document.getElementById("recTimer").textContent = `REC ${mm}:${ss}`;
+
+    // Rotor audio pitch
+    if (audioOn && rotorOsc && rotorGain) {
+      rotorOsc.frequency.value = 54 + Math.min(55, (f.power_kw || 5) * 2.4);
+      rotorGain.gain.value = 0.018 + Math.min(0.032, (f.power_kw || 5) * 0.0014);
+    }
+
+    // Top-right cargo card
+    document.getElementById("valCable").textContent = `${f.cable_dist_m.toFixed(1)}m`;
+    const swgEl = document.getElementById("valSwing");
+    swgEl.textContent = `${f.swing_deg.toFixed(1)}度`;
+    swgEl.style.color = f.swing_deg > 24 ? "#fca5a5" : (f.swing_deg > 16 ? "#fde047" : "#ffffff");
+    document.getElementById("cargoMainBox").classList.toggle("danger", f.swing_deg > 24 || (inCruise && f.canopy_clr_m < 0));
+    const cp = document.getElementById("clrPill");
+    cp.textContent = `树顶净空 ${f.canopy_clr_m >= 0 ? "+" : ""}${f.canopy_clr_m.toFixed(1)}m (冠高 ${Math.round(f.canopy_h_m)}m)`;
+    cp.className = (inCruise && f.canopy_clr_m < 0) ? "danger" : ((inCruise && f.canopy_clr_m < 3.5) ? "warn" : "");
+
+    // Right action pills & waypoint cards
+    const hb = document.getElementById("btnHook");
+    document.getElementById("hookBtnTxt").textContent = f.is_loaded ? "卸货 [H]" : "挂钩 [H]";
+    hb.classList.toggle("ready", Boolean(f.can_hook || f.can_drop));
+    document.getElementById("wpADist").textContent = `${f.dist_a.toFixed(1)}m`;
+    document.getElementById("wpADz").textContent = `${(-f.alt_a >= 0 ? "+" : "")}${(-f.alt_a).toFixed(1)}m`;
+    document.getElementById("wpBDist").textContent = `${f.dist_b.toFixed(1)}m`;
+    document.getElementById("wpBDz").textContent = `${(-f.alt_b >= 0 ? "+" : "")}${(-f.alt_b).toFixed(1)}m`;
+    document.getElementById("wpHDist").textContent = `${f.dist_h.toFixed(1)}m`;
+    document.getElementById("wpHDz").textContent = `${(-f.rel_h_home >= 0 ? "+" : "")}${(-f.rel_h_home).toFixed(1)}m`;
+
+    // Bottom 2x3 telemetry
+    const vxy = Math.hypot(f.uav_vel[0], f.uav_vel[1]);
+    document.getElementById("tVxy").textContent = `${vxy.toFixed(1)} m/s`;
+    document.getElementById("tVz").textContent = `${f.uav_vel[2] >= 0 ? "+" : ""}${f.uav_vel[2].toFixed(1)} m/s`;
+    document.getElementById("tDist").textContent = `${f.dist_h.toFixed(1)} m`;
+    document.getElementById("tAgl").textContent = `${f.agl_m.toFixed(1)} m`;
+    document.getElementById("tRelH").textContent = `${f.rel_h_home >= 0 ? "+" : ""}${f.rel_h_home.toFixed(1)} m`;
+    document.getElementById("tAsl").textContent = `${f.asl_m.toFixed(1)} m`;
+
+    // Live concentric Nadir AR swing dot
+    const dx = (f.is_loaded ? f.bundle_xyz[0] : f.hook_xyz[0]) - f.uav_xyz[0];
+    const dy = (f.is_loaded ? f.bundle_xyz[1] : f.hook_xyz[1]) - f.uav_xyz[1];
+    const yr = f.yaw_deg * Math.PI / 180;
+    const fwdOff = dx * Math.cos(yr) + dy * Math.sin(yr);
+    const rgtOff = dx * Math.sin(yr) - dy * Math.cos(yr);
+    const dot = document.getElementById("retSwingDot");
+    dot.setAttribute("cx", String(170 + Math.max(-124, Math.min(124, rgtOff * 24))));
+    dot.setAttribute("cy", String(170 + Math.max(-124, Math.min(124, -fwdOff * 24))));
+
+    // Optional DJI-style auto-switch to Nadir when descending right over Pad A/B
+    if (autoNadir && f.mode === "manual") {
+      const nearPad = ((f.dist_b < 18 && !f.is_loaded) || (f.dist_a < 18 && f.is_loaded)) && vxy < 2.6;
+      if (nearPad && camMode === "forward") { camMode = "nadir"; autoSwitchedToNadir = true; syncCamBtns(); }
+      else if (!nearPad && autoSwitchedToNadir && camMode === "nadir") { camMode = "forward"; autoSwitchedToNadir = false; syncCamBtns(); }
+    }
+
+    // Track purple flown polyline
+    const last = flownXY[flownXY.length - 1];
+    if (!last || Math.hypot(f.uav_xyz[0] - last.x, f.uav_xyz[1] - last.y) > 2.2) {
+      flownXY.push({ x: f.uav_xyz[0], y: f.uav_xyz[1] });
+      if (flownXY.length > 600) flownXY.shift();
+    }
+
+    // Scorecard grade vs AeroLift v2.2 RL
+    let grade = "S";
+    if (f.canopy_brush_cnt > 0 || f.max_swing_session > 26) grade = "C";
+    else if (f.max_swing_session > 20 || f.min_clr_session < 3) grade = "B";
+    else if (f.max_swing_session > 15.5) grade = "A";
+    document.getElementById("scLaps").textContent = f.laps;
+    document.getElementById("scProf").textContent = `¥${f.profit_yuan.toFixed(1)}`;
+    document.getElementById("scPph").textContent = Math.round(f.profit_per_hour);
+    document.getElementById("scGrade").textContent = grade;
+    document.getElementById("scSwg").textContent = `${f.max_swing_session.toFixed(1)}°`;
+    document.getElementById("scClr").textContent = `${f.min_clr_session >= 0 ? "+" : ""}${f.min_clr_session.toFixed(1)}m`;
+
+    if (f.lap_history && f.lap_history.length > 0) {
+      document.getElementById("lapTableBody").innerHTML = f.lap_history.map(l =>
+        `<tr><td>#${l.lap}</td><td>${l.dur_s}s</td><td>${l.payload_kg}kg</td><td>${l.max_swing}°</td><td>${l.min_clr >= 0 ? "+" : ""}${l.min_clr}m</td><td style="color:#4ade80;">+¥${l.rev_yuan}</td></tr>`
+      ).join("");
+    }
+
+    drawMiniMap(f);
+    drawRadar(f);
+  }
+
+  function drawMiniMap(f) {
+    if (!curSiteData) return;
+    const cv = document.getElementById("miniMapCanvas");
+    const ctx = cv.getContext("2d");
+    const w = cv.width, h = cv.height;
+    if (miniMapReady && miniMapImg) ctx.drawImage(miniMapImg, 0, 0, w, h);
+    else { ctx.fillStyle = "#1f3524"; ctx.fillRect(0, 0, w, h); }
+
+    const { x_min, x_max, y_min, y_max, pad_A, pad_B } = curSiteData;
+    const toPx = (x, y) => [((x - x_min) / (x_max - x_min)) * w, (1 - (y - y_min) / (y_max - y_min)) * h];
+    const pa = toPx(pad_A[0], pad_A[1]), pb = toPx(pad_B[0], pad_B[1]), pu = toPx(f.uav_xyz[0], f.uav_xyz[1]);
+
+    // Planned line
+    ctx.strokeStyle = "rgba(148,163,184,0.65)"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.stroke();
+    // Live purple flown trajectory
+    if (flownXY.length >= 2) {
+      ctx.strokeStyle = "#c084fc"; ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      flownXY.forEach((p, i) => { const [px, py] = toPx(p.x, p.y); if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#0ea5e9"; ctx.beginPath(); ctx.arc(pa[0], pa[1], 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.fillStyle = "#f97316"; ctx.beginPath(); ctx.arc(pb[0], pb[1], 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.font = "bold 10px sans-serif"; ctx.fillStyle = "#fff";
+    ctx.fillText("装货点", Math.max(2, pa[0] - 18), Math.max(10, pa[1] - 7));
+    ctx.fillStyle = "#fdba74"; ctx.fillText("B", pb[0] - 3, Math.max(10, pb[1] - 7));
+
+    // Red rotated UAV arrow
+    const yr = f.yaw_deg * Math.PI / 180;
+    ctx.fillStyle = "#ef4444"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(pu[0] + 8 * Math.cos(yr), pu[1] - 8 * Math.sin(yr));
+    ctx.lineTo(pu[0] + 6 * Math.cos(yr + 2.4), pu[1] - 6 * Math.sin(yr + 2.4));
+    ctx.lineTo(pu[0] + 6 * Math.cos(yr - 2.4), pu[1] - 6 * Math.sin(yr - 2.4));
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+
+  function drawRadar(f) {
+    const cv = document.getElementById("radarCanvas");
+    const ctx = cv.getContext("2d");
+    const w = cv.width, h = cv.height, cx = w / 2, cy = h / 2, R = 94;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "rgba(10,18,28,0.84)";
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(148,163,184,0.5)"; ctx.lineWidth = 2; ctx.stroke();
+    [0.33, 0.66].forEach(k => {
+      ctx.strokeStyle = "rgba(100,116,139,0.38)"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(cx, cy, R * k, 0, Math.PI * 2); ctx.stroke();
+    });
+    const secs = f.radar_8sec || [30, 30, 30, 30, 30, 30, 30, 30];
+    let minD = 30;
+    for (let k = 0; k < 8; k++) {
+      const d = secs[k];
+      minD = Math.min(minD, d);
+      const aMid = -Math.PI / 2 + k * (Math.PI / 4);
+      const col = d < 6 ? "#ef4444" : (d < 14 ? "#facc15" : "#22c55e");
+      ctx.strokeStyle = col; ctx.lineWidth = d < 14 ? 9 : 5;
+      ctx.beginPath(); ctx.arc(cx, cy, R - 8, aMid - 0.34, aMid + 0.34); ctx.stroke();
+    }
+    ctx.fillStyle = "#fff"; ctx.font = "bold 20px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(minD.toFixed(1), cx, cy - R + 34);
+    // Red UAV center arrow
+    ctx.fillStyle = "#ef4444";
+    ctx.beginPath(); ctx.moveTo(cx, cy - 16); ctx.lineTo(cx - 12, cy + 12); ctx.lineTo(cx + 12, cy + 12); ctx.closePath(); ctx.fill();
+  }
+
+  // ---------------- Dual Camera Pose Helper
+  function positionCam(cam, mode, uavPos, yawDeg, loaded) {
+    const rad = yawDeg * Math.PI / 180;
+    const fx = Math.cos(rad), fz = -Math.sin(rad);
+    if (mode === "forward") {
+      const pitchDeg = loaded ? -26 : -21;
+      const pr = pitchDeg * Math.PI / 180;
+      cam.up.set(0, 1, 0);
+      cam.position.set(uavPos.x + fx * 0.92, uavPos.y - 0.34, uavPos.z + fz * 0.92);
+      cam.lookAt(cam.position.x + fx * Math.cos(pr) * 40, cam.position.y + Math.sin(pr) * 40, cam.position.z + fz * Math.cos(pr) * 40);
+    } else if (mode === "nadir") {
+      cam.position.set(uavPos.x + fx * 0.34, uavPos.y - 0.38, uavPos.z + fz * 0.34);
+      cam.up.set(fx, 0, fz);
+      cam.lookAt(cam.position.x, cam.position.y - 30, cam.position.z);
+    } else {
+      cam.up.set(0, 1, 0);
+      cam.position.set(uavPos.x - fx * 14.5, uavPos.y + 6.2, uavPos.z - fz * 14.5);
+      cam.lookAt(uavPos.x + fx * 4.0, uavPos.y - 2.2, uavPos.z + fz * 4.0);
+    }
+  }
+
+  // ---------------- 60 FPS Render Loop (Main + Live Scissor PiP!)
+  function animate() {
+    requestAnimationFrame(animate);
+    const now = performance.now();
+    // Subtle wind particle drift
+    const wSpd = curFrame ? Math.hypot(curFrame.wind_vec[0], curFrame.wind_vec[1]) : 3.0;
+    const wp = windPts.geometry.attributes.position.array;
+    for (let i = 0; i < wp.length; i += 3) {
+      wp[i] += (0.04 + 0.025 * wSpd);
+      if (wp[i] > 80) wp[i] = -80;
+    }
+    windPts.geometry.attributes.position.needsUpdate = true;
+    rotorDiscs.forEach((rg, idx) => { rg.rotation.y += (idx % 2 ? 0.85 : -0.85); });
+
+    if (curFrame) {
+      const targetP = enuTo3(...curFrame.uav_xyz);
+      smoothUav.lerp(targetP, 0.28);
+      droneGroup.position.copy(smoothUav);
+      const q = curFrame.uav_quat; // MuJoCo w,x,y,z -> Three (x, z, -y, w)
+      droneGroup.quaternion.set(q[1], q[3], -q[2], q[0]);
+      windPts.position.copy(smoothUav);
+
+      // Flexible 8-segment cable + hook + bamboo bundle
+      const cpts = curFrame.cable_pts;
+      const attr = cableGeo.attributes.position;
+      for (let i = 0; i < Math.min(cpts.length, 10); i++) {
+        attr.setXYZ(i, cpts[i][0], cpts[i][2], -cpts[i][1]);
+      }
+      attr.needsUpdate = true;
+      hookMesh.position.set(curFrame.hook_xyz[0], curFrame.hook_xyz[2], -curFrame.hook_xyz[1]);
+      bundleGroup.position.set(curFrame.bundle_xyz[0], curFrame.bundle_xyz[2], -curFrame.bundle_xyz[1]);
+      const bq = curFrame.bundle_quat;
+      bundleGroup.quaternion.set(bq[1], bq[3], -bq[2], bq[0]);
+
+      const yawUse = curFrame.yaw_deg;
+      const isLoad = curFrame.is_loaded;
+      const pipMode = camMode === "forward" ? "nadir" : "forward";
+
+      // Primary Viewport (Full Screen)
+      const W = window.innerWidth, H = window.innerHeight;
+      renderer.setScissorTest(false);
+      renderer.setViewport(0, 0, W, H);
+      droneGroup.visible = (camMode === "chase");
+      fpvArmsGroup.visible = (camMode === "forward" && showArms);
+      positionCam(mainCam, camMode, smoothUav, yawUse, isLoad);
+      renderer.render(scene, mainCam);
+
+      // Center AR reticle toggle
+      document.getElementById("retForward").style.display = (camMode === "forward") ? "inline" : "none";
+      document.getElementById("retNadir").style.display = (camMode === "nadir") ? "inline" : "none";
+
+      // Secondary Live PiP Viewport rendered in SAME frame via setScissor!
+      const pipEl = document.getElementById("pipFrame").getBoundingClientRect();
+      if (pipEl.width > 10 && pipEl.height > 10) {
+        const px = Math.round(pipEl.left), py = Math.round(H - pipEl.bottom);
+        const pw = Math.round(pipEl.width), ph = Math.round(pipEl.height);
+        renderer.setScissorTest(true);
+        renderer.setViewport(px, py, pw, ph);
+        renderer.setScissor(px, py, pw, ph);
+        droneGroup.visible = false;
+        fpvArmsGroup.visible = false;
+        pipCam.aspect = pw / ph;
+        pipCam.updateProjectionMatrix();
+        positionCam(pipCam, pipMode, smoothUav, yawUse, isLoad);
+        renderer.render(scene, pipCam);
+        renderer.setScissorTest(false);
+        document.getElementById("pipLabel").textContent = pipMode === "nadir" ? "下视吊钩" : "前视FPV";
+      }
+    } else {
+      renderer.render(scene, mainCam);
+    }
+  }
+
+  // ---------------- UI Wiring
+  function syncCamBtns() {
+    document.querySelectorAll(".miniCamBtn").forEach(b => b.classList.toggle("active", b.dataset.cam === camMode));
+  }
+  function setModeUI(m) {
+    curMode = m;
+    document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("active", b.dataset.mode === m));
+    document.getElementById("btnAiQuick").classList.toggle("active", m !== "manual");
+    if (ws && ws.readyState === 1) ws.send(JSON.stringify({ cmd: "set_mode", mode: m }));
+  }
+
+  function bindVirtualStick(boxId, knobId, target) {
+    const box = document.getElementById(boxId), knob = document.getElementById(knobId);
+    let dragging = false, pid = null;
+    const upd = (clientX, clientY) => {
+      const r = box.getBoundingClientRect();
+      const maxR = r.width * 0.36;
+      const dx = Math.max(-maxR, Math.min(maxR, clientX - (r.left + r.width / 2)));
+      const dy = Math.max(-maxR, Math.min(maxR, clientY - (r.top + r.height / 2)));
+      knob.style.transform = `translate(${dx}px, ${dy}px)`;
+      target.x = dx / maxR; target.y = dy / maxR;
+    };
+    box.addEventListener("pointerdown", e => { dragging = true; pid = e.pointerId; box.setPointerCapture(pid); upd(e.clientX, e.clientY); });
+    box.addEventListener("pointermove", e => { if (dragging && e.pointerId === pid) upd(e.clientX, e.clientY); });
+    const end = e => { if (e.pointerId === pid) { dragging = false; target.x = 0; target.y = 0; knob.style.transform = "translate(0,0)"; } };
+    box.addEventListener("pointerup", end); box.addEventListener("pointercancel", end);
+  }
+
+  async function boot() {
+    initThree();
+    const sr = await fetch("/api/sites").then(r => r.json());
+    sitesList = sr.sites || [];
+    const sel = document.getElementById("selSite");
+    sitesList.forEach(s => {
+      const o = document.createElement("option");
+      o.value = s.site_id;
+      o.textContent = `${s.site_id} (${s.d_m}m · ${s.slope_deg}°${s.n_real_flights ? " · 实飞" + s.n_real_flights : ""})`;
+      if (s.site_id === curSiteId) o.selected = true;
+      sel.appendChild(o);
+    });
+
+    const urlNp = new URLSearchParams(location.search).get("np_token");
+    if (urlNp && /^dyn_[0-9a-f]{16}$/.test(urlNp)) {
+      window.__NP_TOKEN__ = urlNp;
+      curSiteId = urlNp;
+      const opt = document.createElement("option");
+      opt.value = urlNp;
+      opt.textContent = `南平实时选点山场 (${urlNp.slice(0, 10)})`;
+      opt.selected = true;
+      sel.insertBefore(opt, sel.firstChild);
+    }
+    await loadScene3D(curSiteId);
+    connectAndStart();
+    animate();
+
+    // Events
+    document.getElementById("btnMenu").onclick = () => document.getElementById("drawer").classList.toggle("open");
+    document.getElementById("scoreMini").onclick = () => document.getElementById("drawer").classList.add("open");
+    document.getElementById("btnAudio").onclick = toggleAudio;
+    document.getElementById("btnAiQuick").onclick = () => setModeUI(curMode === "manual" ? "rl_v22" : "manual");
+    document.getElementById("btnSticks").onclick = () => {
+      const on = !document.getElementById("stickL").classList.contains("show");
+      document.getElementById("stickL").classList.toggle("show", on);
+      document.getElementById("stickR").classList.toggle("show", on);
+      document.getElementById("chkSticks").checked = on;
+    };
+    document.getElementById("chkSticks").onchange = e => {
+      document.getElementById("stickL").classList.toggle("show", e.target.checked);
+      document.getElementById("stickR").classList.toggle("show", e.target.checked);
+    };
+    document.getElementById("chkAutoNadir").onchange = e => { autoNadir = e.target.checked; };
+    document.getElementById("chkArms").onchange = e => { showArms = e.target.checked; };
+    document.getElementById("chkGuides").onchange = e => {
+      showGuides = e.target.checked;
+      if (padAMesh) padAMesh.visible = padBMesh.visible = pathArc.visible = showGuides;
+    };
+    document.getElementById("selWeather").onchange = e => applyWeather(e.target.value);
+    document.getElementById("slWind").oninput = e => {
+      document.getElementById("lblWind").textContent = `${parseFloat(e.target.value).toFixed(1)} m/s`;
+      if (ws && ws.readyState === 1) ws.send(JSON.stringify({ cmd: "update_params", wind_ms: parseFloat(e.target.value) }));
+    };
+    document.getElementById("slPayload").oninput = e => {
+      document.getElementById("lblPayload").textContent = `${e.target.value} kg`;
+      if (ws && ws.readyState === 1) ws.send(JSON.stringify({ cmd: "update_params", payload_kg: parseFloat(e.target.value) }));
+    };
+    document.getElementById("btnApply").onclick = async () => {
+      curSiteId = document.getElementById("selSite").value;
+      curAirframe = document.getElementById("selAirframe").value;
+      document.getElementById("loadingMask").classList.remove("hidden");
+      await loadScene3D(curSiteId);
+      connectAndStart();
+      document.getElementById("drawer").classList.remove("open");
+    };
+    document.getElementById("btnReset").onclick = () => {
+      flownXY = [];
+      if (ws && ws.readyState === 1) ws.send(JSON.stringify({ cmd: "reset_sortie" }));
+    };
+    document.getElementById("btnHook").onclick = () => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ cmd: "toggle_hook" })); };
+    document.getElementById("btnJettison").onclick = () => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ cmd: "jettison" })); };
+    document.getElementById("btnAntiSwing").onclick = () => {
+      antiSwing = !antiSwing;
+      document.getElementById("btnAntiSwing").classList.toggle("on", antiSwing);
+      if (ws && ws.readyState === 1) ws.send(JSON.stringify({ cmd: "update_params", anti_swing: antiSwing }));
+      showToast(antiSwing ? "主动消摆已开启" : "主动消摆已关闭（纯摆绳惯性）");
+    };
+    document.getElementById("wpA").onclick = () => setModeUI("rl_v22");
+    document.getElementById("wpB").onclick = () => setModeUI("rl_v22");
+    document.getElementById("wpH").onclick = () => { flownXY = []; if (ws && ws.readyState === 1) ws.send(JSON.stringify({ cmd: "reset_sortie" })); };
+    document.getElementById("pipFrame").onclick = () => {
+      autoSwitchedToNadir = false;
+      camMode = (camMode === "forward") ? "nadir" : "forward";
+      syncCamBtns();
+    };
+    document.querySelectorAll(".miniCamBtn").forEach(b => b.onclick = () => { autoSwitchedToNadir = false; camMode = b.dataset.cam; syncCamBtns(); });
+    document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => setModeUI(b.dataset.mode));
+
+    // Mouse-drag yaw steering
+    const gl = document.getElementById("glCanvas");
+    gl.addEventListener("pointerdown", e => { dragYaw = true; lastDragX = e.clientX; });
+    window.addEventListener("pointermove", e => {
+      if (!dragYaw || curMode !== "manual") return;
+      playerYawDeg = ((playerYawDeg - (e.clientX - lastDragX) * 0.25) % 360 + 360) % 360;
+      lastDragX = e.clientX;
+    });
+    window.addEventListener("pointerup", () => { dragYaw = false; });
+
+    // Hotkeys
+    window.addEventListener("keydown", e => {
+      keys[e.code] = true;
+      if (e.code === "Space") e.preventDefault();
+      if (e.code === "KeyH" && ws && ws.readyState === 1) ws.send(JSON.stringify({ cmd: "toggle_hook" }));
+      if (e.code === "KeyB") document.getElementById("btnAntiSwing").click();
+      if (e.code === "KeyP") setModeUI(curMode === "manual" ? "rl_v22" : "manual");
+      if (e.code === "KeyR") document.getElementById("btnReset").click();
+      if (e.code === "KeyC" && !e.shiftKey && !e.repeat) {
+        const order = ["forward", "nadir", "chase"];
+        autoSwitchedToNadir = false;
+        camMode = order[(order.indexOf(camMode) + 1) % order.length];
+        syncCamBtns();
+      }
+    });
+    window.addEventListener("keyup", e => { keys[e.code] = false; });
+
+    bindVirtualStick("stickL", "knobL", stickL);
+    bindVirtualStick("stickR", "knobR", stickR);
+  }
+
+  boot().catch(err => {
+    document.getElementById("loadSub").textContent = "加载失败：" + err;
+    console.error(err);
+  });
+})();
+</script>
+</body>
+</html>

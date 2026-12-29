@@ -1,0 +1,1866 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>竹山吊运 · 选址与模拟飞行</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+:root{--pine:#09624e;--ink:#142f2a;--muted:#56716a;--line:#dce5df;--paper:#f4f7f2;--mint:#e6f4ed;--gold:#ffd55e}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+button,select,input,a{font:inherit;color:inherit;accent-color:var(--pine)}button,select,a,summary{cursor:pointer;touch-action:manipulation}
+button,select,.link{border:1px solid var(--line);background:white;border-radius:10px;padding:0 14px;min-height:44px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+button:disabled{opacity:.55;cursor:default}button:active{transform:translateY(1px)}
+button:not(:disabled):hover,.link:hover{border-color:#589a88}button[aria-pressed=true],.primary{color:white;background:var(--pine);border-color:var(--pine)}
+:focus-visible{outline:3px solid #e49423;outline-offset:2px}
+svg{vertical-align:middle;flex:none}
+header,.row,.segments,nav,.actions,footer{display:flex;align-items:center;gap:10px}
+header{height:72px;background:white;padding:0 24px;justify-content:space-between;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800;letter-spacing:1px;white-space:nowrap}
+.brand small{letter-spacing:0;font-size:14px;font-weight:500;color:var(--muted);padding-left:12px;border-left:1px solid var(--line)}
+.segments{gap:4px;background:#eef2ef;padding:4px;border-radius:13px}
+.segments button{border:none;min-height:39px;background:none;color:#425d55;padding:0 18px}
+.segments button[aria-pressed=true]{background:white;color:var(--pine);box-shadow:0 1px 5px #16372521}
+#desk{height:calc(100dvh - 72px);display:grid;grid-template-columns:minmax(0,1fr) 390px}
+#left{padding:20px;display:flex;flex-direction:column;gap:14px;min-height:0;min-width:0}
+.between{justify-content:space-between}.wrap{flex-wrap:wrap}
+#site{max-width:100%;font-size:16px}#mapArea{position:relative;flex:1;min-height:230px;overflow:hidden;background:#172e28;border-radius:18px}
+canvas{display:block}#map,#glCanvas{width:100%;height:100%;touch-action:none;cursor:grab}#map:active,#glCanvas:active{cursor:grabbing}
+#mapArea.picking canvas{cursor:crosshair}
+.float{position:absolute;z-index:2;box-shadow:0 3px 16px #03190f33}
+#edit{left:14px;top:14px;border-radius:11px;background:#fff;gap:0}
+#edit button{border:0;font-size:15px;padding:0 12px}#edit button+button{border-left:1px solid var(--line)}
+.dot{display:inline-grid;place-content:center;width:24px;height:24px;border-radius:50%;background:#08705a;color:white;font-weight:750;font-size:14px}
+.b{background:var(--gold);color:#362906}
+#layers{top:14px;right:14px;max-width:210px;background:white;border-radius:10px}
+summary{font-weight:650;padding:11px 13px;font-size:15px}
+#layers label{display:block;padding:7px 14px}
+#zoom{right:14px;bottom:16px;display:grid;gap:2px;border-radius:10px;overflow:hidden}
+#zoom button{border:0;border-radius:0;font-size:22px;width:46px;padding:0}
+#legend{pointer-events:none;left:14px;bottom:16px;background:#10251ee8;color:white;border-radius:9px;padding:9px 13px;display:flex;align-items:center;gap:14px;font-size:14px}
+#legend i{display:inline-block;width:18px;vertical-align:middle;margin-right:5px;border-top:3px solid #ffcd52}
+#legend .soil{border-top:dashed 3px #ff914a}#legend .yard{width:11px;height:11px;border-radius:50%;background:#bd91ff;border:2px solid white}
+#mapHint{position:absolute;top:72px;left:50%;transform:translateX(-50%);background:#102b24ed;color:white;padding:9px 16px;white-space:nowrap;border-radius:10px;font-size:15px}
+#helpLine,small,.sub{color:var(--muted);font-size:14px}#helpLine{display:flex;justify-content:space-between;gap:8px}
+aside{background:white;display:flex;flex-direction:column;border-left:1px solid var(--line);min-height:0}
+#panel{padding:22px;overflow:auto;flex:1;scrollbar-width:thin}
+h1,h2,p{margin:0}h1{font-size:24px;line-height:1.4}h2{font-size:17px}
+#pref{font-size:15px;max-width:145px;padding:0 8px;color:var(--pine)}
+#about{margin:7px 0 15px;color:#425f54;font-size:15px}
+#list{display:grid;gap:9px}
+.plan{display:block;width:100%;padding:12px 14px;text-align:left;border-radius:13px;min-height:80px}
+.plan[aria-pressed=true]{background:#edf8f2;border-color:var(--pine);box-shadow:inset 0 0 0 1px var(--pine);color:var(--ink)}
+.plan strong{font-size:17px}.plan .stats{margin-top:8px;display:grid;grid-template-columns:1fr 1.18fr .76fr;gap:4px;font-size:19px;line-height:1.3}
+.stats small{display:block;font-weight:500;margin-bottom:3px;font-size:14px}
+.plan em{color:var(--pine);font-size:14px;font-style:normal}
+.plan .radio{width:18px;height:18px;border-radius:100%;border:1px solid #aec1b7}
+.plan[aria-pressed=true] .radio{background:white;border:5px solid var(--pine)}
+.slim{font-size:14px;background:transparent;color:var(--pine);border:0;padding:0 3px}
+#explain{padding:13px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.7}
+#note{background:#fff6df;border-radius:10px;padding:10px 12px;color:#774e0b;font-size:14px}
+#panel details{border-top:1px solid var(--line);margin-top:12px}#panel summary{padding:14px 0}
+#panel label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;font-size:15px}
+#panel label select{max-width:62%;font-size:15px;padding:0 8px}
+footer{padding:16px 20px calc(16px + env(safe-area-inset-bottom));background:white;border-top:1px solid var(--line)}
+footer button{flex:1;font-size:17px;min-height:53px}footer .primary{flex:1.5}
+#profileBox{background:white;border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+#profile{height:97px;width:100%}#breakdown{margin-top:10px}
+.meter{display:grid;grid-template-columns:80px 1fr 42px;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+meter{width:100%;height:15px}
+#alert{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#602e17;color:white;max-width:94%;width:max-content;border-radius:12px;padding:12px 18px;z-index:9}
+#play{position:fixed;inset:0;background:#132c25;color:white;z-index:4}
+#flightTop,#flightBottom,#mission,#pins,#result,#sticks,#labStats{position:absolute}
+#pins{inset:0;overflow:hidden;pointer-events:none}
+.marker{position:absolute;white-space:nowrap;transform:translate(-50%,-100%);background:#08543e;color:white;border-radius:9px;padding:4px 9px;box-shadow:0 2px 9px #1126;font-weight:bold;border:1px solid white;font-size:14px}
+.marker:last-child{background:var(--gold);color:var(--ink)}
+#flightTop,#flightBottom{left:0;width:100%;padding:16px;display:flex;align-items:center;gap:10px}
+#flightTop{top:0;background:linear-gradient(#0d211ee6,transparent)}
+#flightBottom{bottom:0;background:linear-gradient(transparent,#0a1d19eb);padding-bottom:calc(16px + env(safe-area-inset-bottom));justify-content:center;flex-wrap:wrap}
+#play button,#play select{background:#102a24ee;color:white;border-color:#ffffff59;min-height:46px;font-size:16px}
+#play button[aria-pressed=true],#play button.primary{background:var(--gold);color:#162c25;border-color:transparent}
+#readings{margin-left:auto;display:flex;gap:22px;text-shadow:0 1px 6px #000;font-weight:bold}
+#readings small{color:white;display:block;font-size:14px;font-weight:500}
+#mission{top:94px;left:50%;transform:translateX(-50%);padding:9px 16px;background:#0d2823e8;border-radius:12px;width:max-content;max-width:96%;text-align:center}
+#mission small{display:block;color:#c3e8dc;margin-top:3px}
+#labStats{left:16px;top:160px;padding:12px 14px;line-height:1.85;font-size:14px;background:#0d2823e6;border-radius:10px;pointer-events:none}
+#sticks{left:16px;right:16px;bottom:100px;display:flex;justify-content:space-between;pointer-events:none}
+.pad{display:grid;grid-template-columns:repeat(3,55px);gap:3px;pointer-events:auto}
+.pad button{padding:0;touch-action:none;user-select:none;-webkit-user-select:none}
+.pad button:first-child{grid-column:2}.pad button:nth-child(2){grid-column:1}.pad button:nth-child(3){grid-column:3}.pad button:last-child{grid-column:2}
+#result{top:50%;left:50%;transform:translate(-50%,-50%);background:#f8faf5;color:var(--ink);width:min(395px,94%);border-radius:18px;padding:22px;box-shadow:0 8px 60px #0019}
+#outcome{margin:14px 0;line-height:1.9}
+@media(max-width:1000px){#desk{grid-template-columns:minmax(0,1fr) 350px}#left,#panel{padding:13px}.brand small,#helpLine span:last-child{display:none}#legend{font-size:12px;gap:8px}#edit button{padding:0 8px}#labStats{top:190px}}
+@media(max-width:820px),(max-height:575px){
+ header{height:60px;padding:0 12px;gap:8px}.brand{font-size:18px;gap:5px}.brand svg{width:30px}header .link,.brand small{display:none}.segments button{padding:0 12px;font-size:15px}
+ #desk{height:auto;display:block}#left{padding:10px;gap:9px}#helpLine{font-size:13px}
+ #site{width:100%;min-width:0;font-size:15px}#restore{white-space:nowrap}
+ #mapArea{flex:none;height:clamp(275px,38svh,450px);border-radius:12px}
+ #edit{left:8px;top:8px}#edit button{font-size:14px;gap:4px;padding:0 8px}
+ #layers{top:8px;right:8px}#zoom{bottom:8px;right:8px;gap:1px}
+ #legend{bottom:8px;left:8px;padding:7px;font-size:12px;gap:6px}#legend i{width:12px}
+ #panel{overflow:visible;padding:14px}aside{border:0}h1{font-size:21px}#about{margin:5px 0 10px}
+ #list{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding:1px 0}
+ .plan{flex:0 0 min(88%,345px);scroll-snap-align:start}
+ footer{position:sticky;bottom:0;z-index:3;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+ footer button{padding:0 7px;font-size:16px;white-space:nowrap}
+ #flightTop,#flightBottom{padding:8px;gap:5px;flex-wrap:wrap}
+ #flightBottom{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+ #readings{width:100%;order:4;gap:4px;justify-content:space-between;font-size:15px}
+ #readings small{font-size:12px}#play button,#play select{padding:0 9px;font-size:15px;min-height:44px}
+ #mission{top:111px;font-size:14px}#labStats{top:180px;left:8px;font-size:12px;padding:5px 8px}
+ #sticks{bottom:119px;left:7px;right:7px}.pad{grid-template-columns:repeat(3,clamp(43px,14vw,55px))}#sticks button{padding:0;font-size:14px}
+ }
+@media(max-height:520px){#readings{width:auto;margin-left:auto;gap:10px}#mission{top:60px}#sticks{bottom:65px}#labStats{display:none}#mission small{display:none}#flightBottom{padding:5px}#play button{font-size:14px}}
+
+footer{flex-wrap:wrap;gap:7px;padding-top:9px}
+#caution{width:100%;text-align:center;color:#80520a;font-size:14px}
+#record{background:var(--mint);font-size:15px;padding:12px;margin:12px 0;border-radius:9px}
+#list{scrollbar-width:thin}#outcome{white-space:pre-line}
+#heatHint{display:block;font-size:13px;padding:0 10px 9px}
+#mission{pointer-events:none}#result{max-height:90dvh;overflow:auto}
+#progress{position:absolute;left:50%;bottom:80px;transform:translateX(-50%);font-size:14px;display:flex;gap:8px;white-space:nowrap;padding:6px 13px;border-radius:10px;background:#102a24e6;pointer-events:none}
+#progress b{color:var(--gold)}
+@media(max-width:820px){#progress{bottom:72px}#helpLine{font-size:12px}#caution{font-size:13px}#play #labStats{max-width:61%}}
+@media(max-height:520px){#progress{display:none}#mission{top:62px}}
+@media(max-width:360px){#edit button{font-size:13px;padding:0 5px}#legend{font-size:11px}#layers summary{padding:11px 6px}.brand{font-size:16px}.segments button{font-size:14px;padding:0 7px}#play button{font-size:13px;padding:0 6px}.plan{flex-basis:96%}.plan .stats{font-size:17px}}
+#mapHint{pointer-events:none}
+#mapArea.picking #mapHint{display:none}
+#edit button[aria-pressed=true]{background:#075842;color:white}
+#pickTip{position:absolute;inset:auto 0 0;background:#14352bf2;padding:8px 12px;color:white;pointer-events:none;text-align:center;font-size:14px}
+#mapArea.picking #legend{visibility:hidden}
+#mapArea.picking #zoom{bottom:42px}
+#labStats{max-width:245px;overflow-wrap:anywhere}
+#mapArea{isolation:isolate}
+#map{background:#263b31}
+#glCanvas{width:100%;height:100%}
+@media(max-width:820px) and (max-height:745px) and (orientation:portrait){
+ header{height:51px}#left{padding:6px 9px;gap:5px}
+ #site{padding:0 4px;font-size:13px}#restore{font-size:14px;padding:0 7px}
+ #mapArea{height:clamp(203px,34svh,248px);min-height:0}
+ #helpLine{display:none}
+ #panel{padding:8px 10px}#about{font-size:13px;margin:1px 0 5px}
+ #heading{font-size:18px}#pref{font-size:14px;padding:0 4px;max-width:118px;min-height:38px}
+ .plan{padding:8px 10px;flex-basis:94%}.plan strong{font-size:15px}.plan .stats{font-size:16px;margin-top:4px}.plan .stats small{font-size:13px}
+ footer{padding:6px 10px calc(7px + env(safe-area-inset-bottom));gap:5px}footer button{min-height:46px}
+ #legend{padding:4px 6px}#zoom button{min-height:38px;width:38px}
+ #edit button{min-height:40px}#caution{font-size:12px}
+ #sticks{bottom:66px}.pad{gap:1px}
+ #play #labStats{top:170px;font-size:11px;line-height:1.4}
+ #mission{top:103px;padding:6px 8px}#mission small{font-size:12px}
+ #progress{bottom:66px}
+}
+@media(orientation:landscape) and (max-height:575px) and (min-width:580px){
+ header{height:51px;padding-inline:12px}.brand small{display:none}
+ #desk{height:calc(100dvh - 51px);display:grid;grid-template-columns:minmax(0,1fr) clamp(278px,39vw,350px)}
+ #left{padding:6px;gap:6px;overflow-y:auto}
+ #site{padding:0 5px;min-width:0;font-size:14px}#restore{padding:0 7px;font-size:14px}
+ #mapArea{flex:1;min-height:195px;height:auto}#helpLine{display:none}
+ #profileBox{flex:none}#legend{gap:4px;font-size:11px;padding:4px}
+ #zoom button{min-height:37px;width:40px}#edit button{padding:0 6px}
+ #panel{overflow-y:auto;padding:9px;min-height:0}
+ #heading{font-size:17px}#pref{padding:0 4px;font-size:14px;max-width:120px}
+ #list{display:grid;gap:6px;overflow:visible}#about{font-size:13px;margin:4px 0}
+ .plan{padding:7px 10px}.plan .stats{font-size:16px;margin-top:5px}.plan strong{font-size:15px}
+ footer{position:static;flex-shrink:0;padding:6px 9px;gap:5px}
+ footer button{min-height:44px;padding:0 4px;font-size:14px}#caution{font-size:12px}
+ #flightTop{padding:6px;flex-wrap:nowrap}#readings{font-size:14px;gap:8px;width:auto}
+ #readings small{font-size:12px}#mission{top:57px}
+ #play #labStats{display:block;top:57px;left:6px;width:190px;font-size:12px;line-height:1.42;padding:6px 8px}
+ #sticks{bottom:57px;left:9px;right:9px}
+ .pad{gap:1px;grid-template-columns:repeat(3,46px)}#sticks button{min-height:40px}
+ #play #flightBottom{padding:5px}
+}
+#lab83{color:#075842;font-weight:700}
+#lesson{border:none;padding:0;border-radius:20px;color:var(--ink);width:min(890px,96vw);max-height:94dvh;overscroll-behavior:contain;background:#fff}
+#lesson::backdrop{background:rgb(8 32 24/.66);backdrop-filter:blur(4px)}
+body:has(#lesson[open]){overflow:hidden}
+.study{padding:20px 28px 26px}
+#dismiss{font-size:15px;border-radius:24px}
+.rubric{color:var(--pine);font-size:14px}
+#lessonTitle{font-size:clamp(22px,3.6vw,30px);margin:6px 0 2px;letter-spacing:-.03em}
+.lede,#lesson .fine83,#audit83 p{color:#566e64;font-size:15px}
+#loading83{margin-top:22px}
+.scenario{display:grid;grid-template-columns:1.3fr 1fr .9fr;gap:12px;margin:16px 0 12px}
+.scenario label{min-width:0;font-size:14px;color:var(--muted)}
+.scenario select{display:block;margin-top:4px;width:100%;color:var(--ink);font-size:16px;padding:0 7px}
+#chartBox{background:linear-gradient(125deg,#102f2b,#143c31);border-radius:16px;color:#fff;padding:15px 20px 12px;overflow:hidden}
+.graphTop,.controls83{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.graphTop{min-height:52px}
+#signal83{font-size:14px;color:#d0e6db}
+#graph83{height:clamp(175px,26vh,268px);width:100%;touch-action:pan-y;cursor:crosshair}
+#chartBox select,#chartBox button{padding:0 10px;background:#244b41;border:1px solid #5c786e;color:white;white-space:nowrap;min-height:42px;font-size:15px}
+#chartBox option{background:#244b41}
+#chartBox button{background:#f6d16b;color:#182e26;min-width:86px}
+#seek83{flex:1;min-width:0;accent-color:#85f3c2;cursor:pointer;height:35px}
+#stamp83{font-size:14px;font-variant-numeric:tabular-nums;min-width:54px;text-align:right}
+#choices83{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 6px}
+#choices83 button{font-size:14px;color:#174d40;border-color:#bbd7cc;padding:0 10px;min-height:40px}
+#duel83{width:100%;font-size:16px;border-collapse:collapse}
+#duel83 td,#duel83 th{border-bottom:1px solid var(--line);text-align:right;padding:8px 0}
+#duel83 th{font-weight:500;font-size:14px;color:var(--muted)}
+#duel83 td:first-child,#duel83 th:first-child{text-align:left}
+#duel83 td:first-child{font-weight:700}
+#duel83 td:first-child:before{content:"";display:inline-block;width:11px;height:11px;background:#067359;border-radius:50%;margin-right:8px}
+#duel83 tr:first-child td:first-child:before{background:#bc7506;border-radius:2px}
+#explain83{padding:12px 13px;margin-top:12px;border-left:4px solid #157655;background:#edf7f0;line-height:1.65}
+#audit83 summary{padding-left:0;color:var(--pine)}
+#audit83 p,.fine83{margin-top:7px}
+#lesson .fine83{font-size:13px}
+#health83{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#e5f2ed;padding:10px;border-radius:10px;font-size:14px}
+#health83 select{min-height:40px}
+#health83 small{font-size:13px}
+@media(max-width:1050px){header .brand small{display:none}}
+@media(max-width:820px){.segments{gap:1px;padding:3px}.segments button{font-size:14px;padding:0 8px;white-space:nowrap}header{padding-inline:9px;gap:3px}.brand{font-size:16px;letter-spacing:0}.brand svg{width:26px}}
+@media(max-width:560px){
+ #lesson{border-radius:0;width:100%;max-width:100%;max-height:100dvh;height:100dvh}
+ .study{padding:10px 12px calc(20px + env(safe-area-inset-bottom))}#dismiss{padding:0 10px}
+ .scenario{grid-template-columns:1fr 1fr;gap:5px 8px;margin:10px 0}
+ .scenario label:first-child{grid-column:1/-1;display:flex;align-items:center;gap:12px}
+ .scenario label:first-child select{width:auto;flex:1;margin:0}
+ .scenario select{font-size:14px}
+ #chartBox{padding:10px 10px 6px;border-radius:12px}#chartBox button,#chartBox select{padding:0 6px;font-size:14px}
+ .graphTop{gap:4px;font-size:14px}#signal83{font-size:12px}#graph83{height:168px}
+ .controls83{gap:5px}#chartBox button{min-width:68px}
+ #choices83{gap:5px}#choices83 button{padding:0 6px;font-size:13px}
+ #duel83{font-size:14px}#duel83 th{font-size:13px}#explain83{font-size:15px}
+}
+@media(max-width:365px){.brand svg{display:none}.segments button{padding:0 6px;font-size:13px}.brand{font-size:15px}}
+@media(max-width:520px){#play #readings{gap:2px;font-size:13px;text-align:center}#readings small{font-size:12px}}
+@media(max-width:365px){#play #readings{font-size:12px}#readings small{font-size:11px}}
+@media(orientation:landscape) and (max-height:575px){#play #readings{gap:6px;font-size:13px}}
+@media(min-width:850px) and (max-height:920px){#graph83{height:194px}.study{padding-top:14px}.scenario{margin:10px 0}#duel83 th,#duel83 td{padding-block:6px}#explain83{padding:8px 10px}}
+
+#cost84{display:flex;gap:10px;align-items:center;line-height:1.55;color:#285446;font-size:15px;margin:8px 0 12px}
+#cost84[hidden]{display:none}#enter84{flex-shrink:0;padding:0 10px}
+.group84{display:flex;gap:5px;background:#edf4f0;border-radius:13px;padding:4px;margin-top:12px}
+.group84 button{flex:1;border:0;background:transparent;color:#315348;min-height:40px;padding:0 4px;font-size:15px}
+.group84 button[aria-pressed=true]{background:#126049;color:white;border-radius:10px}
+@media(max-width:365px){.group84 button{font-size:13px}#cost84{font-size:14px}#duel83 td{padding-inline:2px;font-size:13px}}
+#regionBar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#regionBar button,#regionBar a{min-height:34px;padding:0 10px;font-size:13px;border-radius:9px;border:1px solid #bfd7ce;background:#f4faf7;color:#0b5642;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+#regionBar button.hot{background:#095d46;color:#fff;border-color:#095d46}
+#regionDrawer{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;grid-template-columns:minmax(220px,1.15fr) minmax(220px,1fr);gap:12px}
+#regionDrawer[hidden]{display:none}
+#dikouMapWrap{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#0d241f;min-height:210px}
+#dikouMap{width:100%;height:210px;display:block;cursor:crosshair}
+#dikouMapTip{position:absolute;left:8px;bottom:8px;background:#09251fe0;color:#e7f8f0;font-size:12px;padding:4px 8px;border-radius:7px;pointer-events:none}
+.regForm{display:flex;flex-direction:column;gap:7px;font-size:13px}
+.regForm .g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.regForm input[type=text],.regForm input[type=number]{width:100%;min-height:34px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;font-size:13px;box-sizing:border-box}
+.regForm label.chk{display:flex;align-items:center;gap:6px;font-size:12px;color:#35564c}
+#terrainBadges{display:flex;gap:6px;flex-wrap:wrap;font-size:12px}
+.tbadge{background:#eaf5f0;color:#0d5642;border:1px solid #c5dfd4;border-radius:999px;padding:2px 9px;font-weight:600}
+.tbadge.radar{background:#e8f1ff;color:#144991;border-color:#bdd4f8}
+.tbadge.hd{background:#fff4d8;color:#7a4e05;border-color:#ecd290}
+#losCard{background:#f5faf8;border:1px solid #c7dfd5;border-radius:12px;padding:11px 12px;margin-top:10px;font-size:13px;line-height:1.6}
+#losCard[hidden]{display:none}
+#losCard.warn{background:#fff8ec;border-color:#ecc685}
+#losCard h3{margin:0 0 6px;font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:6px}#losCard h3 small{white-space:nowrap;flex-shrink:0}
+.losGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.losBox{background:#fff;border:1px solid #dce9e3;border-radius:8px;padding:6px 8px;font-size:12px}
+.losBox b{display:block;font-size:13px;color:#0b5642}
+@media(max-width:760px){#regionDrawer{grid-template-columns:1fr}}
+</style>
+<header>
+<div class="brand"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#075842"/><path d="M5 28 16 11l9 15m-6 2 8-13 8 13" fill="none" stroke="white" stroke-linejoin="round" stroke-width="3"/><circle cx="28" cy="9" r="3" fill="#ffdb72"/></svg>竹山吊运<small>通用区域 · 实时装卸点规划</small></div>
+<nav class="segments" aria-label="使用方式"><button id="simple" aria-pressed="true">简易选址</button><button id="classroom" aria-pressed="false">课堂练习</button><button id="lab83" aria-haspopup="dialog">策略对照</button></nav>
+<div class="row"><a class="link" id="offlinePackLink" style="color:#7c4700;border-color:#d8b36a;">📦 迪口离线版</a><a class="link" id="nanpingLink" style="color:#09624e;border-color:#09624e;">🗺️ 南平适宜度</a><a class="link" id="classic">经典驾驶舱 ↗</a></div>
+</header>
+<main id="desk">
+<section id="left">
+<div class="row between"><select aria-label="选择林班" id="site"></select><button id="restore">恢复原点</button></div>
+<div id="regionBar">
+<button type="button" class="hot" data-jump="DIKOU_XIELONGGANG">★ 迪口·蟹龙岗</button>
+<button type="button" data-jump="DIKOU_RADAR_WEST">迪口10Hz雷达区</button>
+<button type="button" data-jump="DONGYOU_FEIMA_HD">东游2.1m高清DSM</button>
+<button type="button" data-jump="NANPING_RADAR_1037">南平雷达地形区</button>
+<button type="button" id="toggleRegion">🗺️ 任意区域建场</button>
+<button type="button" id="gpsJump">📍 手机GPS</button>
+</div>
+<div id="regionDrawer" hidden>
+<div id="dikouMapWrap">
+<canvas id="dikouMap"></canvas>
+<div id="dikouMapTip">点选迪口镇任意山头设 A/B 点（紫点=历史吊运热区）</div>
+</div>
+<div class="regForm">
+<div class="row between"><strong>通用区域实时建场（南平全境支持）</strong><button type="button" id="pickRegMode" style="min-height:28px;padding:0 8px;font-size:12px">地图点选: A 起降点</button></div>
+<div class="g2"><label>A 经度<input id="regLonA" type="number" step="0.000001" value="118.602247"></label><label>A 纬度<input id="regLatA" type="number" step="0.000001" value="26.768644"></label></div>
+<div class="g2"><label>B 经度（可留空自动上坡）<input id="regLonB" type="number" step="0.000001" placeholder="留空自动寻找上坡点"></label><label>B 纬度（可留空）<input id="regLatB" type="number" step="0.000001" placeholder="留空自动寻找上坡点"></label></div>
+<label>区域备注名<input id="regName" type="text" placeholder="如：迪口镇某林班"></label>
+<label class="chk"><input id="regFuseRadar" type="checkbox" checked> 飞过区自动融合 3m 雷达地形 (elev_v24) 与 2.1m 高清 DSM</label>
+<div class="row"><button type="button" id="buildRegionBtn" class="primary" style="flex:1;min-height:38px;font-size:14px">⚡ 实时生成三维场景并选点</button><button type="button" id="closeRegionBtn" style="min-height:38px;font-size:13px">收起</button></div>
+<small id="regStatus" style="color:#436358">覆盖南平10县市30m高程 + 2025 z17硬化路/土路(含路宽) + Meta 1m树冠 + 2.6万趟10Hz雷达库。</small>
+</div>
+</div>
+<div id="mapArea">
+<canvas id="map" aria-label="卫星图，标有起降坪、装竹点、道路和历史堆放点"></canvas>
+<div id="edit" class="row float"><button id="moveA"><span class="dot">A</span>改起降坪</button><button id="moveB"><span class="dot b">B</span>改装竹点</button></div>
+<details id="layers" class="float"><summary>图层</summary><label><input type="checkbox" checked id="roads"> 道路</label><label><input type="checkbox" checked id="yards"> 历史堆放点</label><label><input type="checkbox" id="heat"> 适宜度热图</label><small id="heatHint"></small></details>
+<div class="float" id="zoom"><button id="plus" aria-label="放大">+</button><button id="minus" aria-label="缩小">−</button><button id="fit" aria-label="查看全图">⛶</button></div>
+<div class="float" id="legend"><span><i></i>硬化路</span><span><i class="soil"></i>土路</span><span><i class="yard"></i>历史堆放点</span></div>
+<div id="pickTip" hidden></div><div id="mapHint" role="status">正在读取林班…</div>
+</div>
+<div id="helpLine"><span>道路来自影像识别，堆放点来自历史记录。</span><span>拖动平移 · 滚轮缩放 · Esri 影像</span></div>
+<div id="terrainBadges"></div>
+<div id="profileBox" hidden><div class="row between"><h2>沿线地形、林冠与通信视线 (LOS)</h2><small id="profileLabel"></small></div><canvas id="profile"></canvas><small>深绿=地面，浅绿=林冠，虚线=遥控视线(蓝色为模型通视，红色为遮挡)。仿真会清空两端附近的植被。</small></div>
+</section>
+<aside><section id="panel">
+<div class="row between"><h1 id="heading">在哪儿收竹子？</h1><select id="pref" aria-label="选址偏好"><option value="balanced">综合比较</option><option value="road">优先靠路</option><option value="history">靠近老堆场</option><option value="flat">优先平地</option><option value="economy">节省电量</option><option value="signal">信号优先</option></select></div>
+<p id="about">从 A 空钩出发，到 B 挂竹，再运回 A。</p>
+<div id="list" aria-label="选址方案"></div>
+<div class="row between"><button id="more" class="slim"></button><button id="yardAlt" class="slim" hidden>靠老堆场</button><button id="baseline" class="slim">对比原点</button></div>
+<div id="explain" aria-live="polite"></div>
+<div id="losCard" hidden></div>
+<style>
+#gxDay{margin:10px 0;padding:12px;border-radius:12px;background:#f3f8f6;border:1px solid #c2dbd0;font:13px/1.6 system-ui,sans-serif;color:#27483d;overflow-wrap:anywhere}
+#gxDay[hidden]{display:none}
+#gxDay .gxHead{display:flex;justify-content:space-between;gap:5px;flex-wrap:wrap;align-items:center}
+#gxDay strong{font-size:15px;color:#054e40}
+#gxDay .gxMetrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+#gxDay .gxMetrics span{background:#fff;padding:6px;border-radius:7px;font-size:12px}
+#gxDay b{display:block;color:#054e40;font-size:17px;font-variant-numeric:tabular-nums}
+#gxDay #gxResult{white-space:pre-line;margin-top:6px;color:#844112}
+#gxDay button{font-size:13px;min-height:34px;padding:3px 9px;border-radius:8px;background:#075b49;color:white}
+#gxDay small{display:block;font-size:12px;color:#47625b}
+#gxDay summary{cursor:pointer;font-size:13px;color:#075b49}
+#gxDay details{background:none;margin:4px 0 0;border:none;padding:0}
+</style>
+<section id="gxDay" hidden>
+ <div class="gxHead"><strong>岗溪 · 当日吊运</strong><button type="button" id="gxLoad">导入农服表格</button></div>
+ <input id="gxFile" type="file" hidden accept=".xlsx" multiple>
+ <div id="gxResult" role="status">尚未导入。离线可用，表格只在本页读取。</div>
+ <small>按北京时间筛选所选 XLSX，按记录编号去重。每次导入替换上次结果，多个文件请一起选。未同步的飞行无法显示。</small>
+ <div style="border-top:1px solid #ccdfd6;margin:9px 0 0;padding-top:7px">历史对照 · 2026/12/03 · 岗溪 T100S 共 44 架次</div>
+ <div class="gxMetrics"><span>飞行中位<b>7分07秒</b></span><span>间隔中位<b>3分01秒</b></span><span>落地中位<b>26%</b></span></div>
+ <details><summary>两块电池交替，能否判断在等电？</summary>
+  43 次衔接中有 42 次更换电池。落地最低 17%，4 条低于 20%。42 个短于 15 分钟的间隔用于对照，另有一次间隔 49 分 21 秒。间隔包含多道工序，无法单独识别等电。<br>
+  建议在地面分别记录电池就绪、货物就绪、检查完成和实际起飞时间。历史表未核实载重、每架次趟数及具体端点，不能据此确认第三块电池的收益。
+ </details>
+</section>
+<script>
+(()=>{
+ const byId=id=>document.getElementById(id),input=byId('gxFile'),msg=byId('gxResult'),button=byId('gxLoad');
+ const check=ok=>{if(!ok)throw Error('format')};
+ async function sheet(file){
+  check(file.size<8*1024*1024);
+  const data=new Uint8Array(await file.arrayBuffer()),v=new DataView(data.buffer);
+  const u32=i=>v.getUint32(i,true),u16=i=>v.getUint16(i,true),decoder=new TextDecoder('utf-8',{fatal:true});
+  let end=data.length-22;
+  while(end>=0&&end>=data.length-65557&&u32(end)!==0x06054b50)end--;
+  check(end>=0&&u32(end)===0x06054b50&&u16(end+10)<500);
+  let p=u32(end+16),strings=[],rows;
+  for(let i=0;i<u16(end+10);i++){
+   check(u32(p)===0x02014b50);
+   const name=decoder.decode(data.subarray(p+46,p+46+u16(p+28))),off=u32(p+42),method=u16(p+10),len=u32(p+20),size=u32(p+24);
+   p+=46+u16(p+28)+u16(p+30)+u16(p+32);
+   if(!['xl/sharedStrings.xml','xl/worksheets/sheet1.xml'].includes(name))continue;
+   check(size<12*1024*1024&&u32(off)===0x04034b50&&[0,8].includes(method));
+   const start=off+30+u16(off+26)+u16(off+28);
+   let stream=new Blob([data.subarray(start,start+len)]).stream();
+   if(method===8)stream=stream.pipeThrough(new DecompressionStream('deflate-raw'));
+   const reader=stream.getReader(),buf=new Uint8Array(size);
+   let n=0;
+   for(;;){const part=await reader.read();if(part.done)break;buf.set(part.value,n);n+=part.value.length}
+   check(n===size);
+   const xml=decoder.decode(buf);check(!/<!DOCTYPE/i.test(xml));
+   const doc=new DOMParser().parseFromString(xml,'application/xml');check(!doc.querySelector('parsererror'));
+   if(name.endsWith('Strings.xml'))strings=Array.from(doc.querySelectorAll('si'),s=>s.textContent);
+   else rows=doc.querySelectorAll('row');
+  }
+  check(rows?.length>0);
+  return Array.from(rows,row=>{
+   const obj={};
+   for(const c of row.querySelectorAll('c')){
+    const k=c.getAttribute('r').replace(/[0-9]/g,''),s=c.textContent.trim();
+    obj[k]=c.getAttribute('t')==='s'?strings[Number(s)]:s;
+   }
+   return obj;
+  });
+ }
+ function day(){
+  const d=new Date(Date.now()+8*3600000);
+  return d.toISOString().slice(0,10);
+ }
+ const median=a=>{a.sort((a,b)=>a-b);return (a[Math.floor(a.length/2)]+a[Math.floor((a.length-1)/2)])/2};
+ const fmt=x=>Math.floor(Math.round(x)/60)+'分'+String(Math.round(x)%60).padStart(2,'0')+'秒';
+ async function report(files,today){
+  const unique=new Map();
+  let latest='',other=0;
+  check(files.length<=15);
+  for(const file of files){
+   const [head,...rows]=await sheet(file);
+   check(head.A==='飞行时间'&&head.B==='作业地点'&&head.D==='作业方式'&&head.M==='飞行记录编号'&&head.O==='结束电量'&&head.T==='机身码');
+   for(const r of rows){
+    if(r.D!=='吊运')continue;
+    const m=/^(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d)-(\d\d:\d\d:\d\d)$/.exec(r.A);check(m&&r.M);
+    if(!r.B?.includes('迪口镇岗溪')){if(m[1]===today)other++;continue}
+    if(m[1]>latest)latest=m[1];
+    if(m[1]!==today)continue;
+    const sec=t=>Date.parse(today+'T'+t+'+08:00')/1000;
+    const a=sec(m[2]),b=sec(m[3]);check(b>=a);
+    const record={a,b,end:m[3],soc:r.O!==''&&+r.O>=0&&+r.O<=100?+r.O:null,craft:r.T};
+    if(unique.has(r.M))check(JSON.stringify(unique.get(r.M))===JSON.stringify(record));
+    unique.set(r.M,record);
+   }
+  }
+  const list=[...unique.values()].sort((a,b)=>a.a-b.a);
+  const scope=other?'\n另有 '+other+' 行当日吊运地点不匹配或缺失，未计入。':'';
+  if(!list.length)return today+' · 表内未见岗溪吊运'+(latest?'，最近为 '+latest:'')+'。'+scope;
+  const soc=list.filter(r=>r.soc!==null).map(r=>r.soc),gaps=[],prev=new Map();
+  let missing=0;
+  for(const r of list){
+   if(!r.craft){missing++;continue}
+   const last=prev.get(r.craft);
+   if(last){const gap=r.a-last.b;if(gap>=0&&gap<900)gaps.push(gap)}
+   prev.set(r.craft,r);
+  }
+  return today+' · 表内岗溪 '+list.length+' 架次 · 最新落地 '+list.reduce((a,b)=>a.b>b.b?a:b).end+
+   '\n飞行中位 '+fmt(median(list.map(r=>r.b-r.a)))+' · 落地最低 '+(soc.length?Math.min(...soc)+'%':'未知')+
+   '（电量有效 '+soc.length+' 条）\n同机间隔中位 '+(gaps.length?fmt(median(gaps))+'（不足15分钟，'+gaps.length+' 个）':'暂缺')+(missing?'，缺机身码 '+missing+' 条':'')+scope;
+ }
+ button.onclick=()=>input.click();
+ input.onchange=async()=>{
+  if(!input.files.length)return;
+  button.disabled=true;msg.textContent='正在本机核对…';
+  try{msg.textContent=await report([...input.files],day())}
+  catch{msg.textContent='未生成统计。请用新版浏览器选择大疆农服原生 21 列 XLSX，单份小于 8 MB，每次最多 15 份。'}
+  finally{input.value='';button.disabled=false}
+ };
+})();
+</script>
+
+<p id="note">靠路不代表能通车，装卸空间与通行条件需现场核实。</p>
+<div id="record" hidden></div><div id="breakdown" hidden></div>
+<details id="settings"><summary>调整选址条件与模拟参数</summary>
+<label>如何选点<select id="method"><option value="auto">按装竹点找起降坪</option><option value="fix_a">按起降坪找装竹点</option><option value="joint">两端一起找</option><option value="fix_b">固定装竹点 B</option></select></label>
+<label>起降坪坡度上限<select id="slope"><option value="10">10°</option><option value="18" selected>18°</option><option value="25">25°</option></select></label>
+<label>距路目标<select id="limit"><option value="15">15 米内</option><option value="35" selected>35 米内</option><option value="60">60 米内</option></select></label>
+<label>最短航距<select id="minD"><option value="40">40 米</option><option value="80" selected>80 米</option><option value="150">150 米</option></select></label>
+<label>最长航距<select id="maxD"><option value="300">300 米</option><option value="420" selected>420 米</option><option value="600">600 米</option><option value="900">900 米</option><option value="1200">1200 米</option></select></label>
+<label>机型<select id="model"><option>T100S</option><option>T100</option><option>T70</option><option>Future120</option></select></label>
+<label>每吊重量<select id="kg"></select></label>
+<label>模拟风速<select id="wind"><option value="0">无风</option><option value="3" selected>3 米/秒</option><option value="6">6 米/秒</option></select></label>
+<label>自动策略<select id="policy"><option value="rl_v22">AeroLift v2.2（实时）</option><option value="v5">V5 基线</option></select></label>
+<label>画面光照<select id="light"><option value="sichuan_clear">晴天</option><option value="morning_sun">晨光</option><option value="sichuan_mist">薄雾</option><option value="overcast_diffuse">阴天</option></select></label>
+<label>模拟消摆<input id="anti" type="checkbox" checked></label>
+<a id="oldLink" class="link">经典驾驶舱 ↗</a>
+</details>
+</section>
+<footer><small id="caution"></small><button id="preview" disabled>看三维</button><button class="primary" id="demo" disabled>▶ 自动飞一趟</button></footer>
+</aside>
+</main>
+<section id="play" hidden aria-label="三维模拟飞行">
+<canvas id="glCanvas"></canvas><div id="pins"><div class="marker">A 起降坪</div><div class="marker">B 装竹点</div></div>
+<div id="flightTop"><button id="back">‹ 返回选址</button><button id="pause">暂停</button><button id="restart">重飞</button><button id="dataBtn">数据</button><div id="readings"></div></div>
+<div id="mission" role="status"></div><div id="labStats" hidden></div>
+<div id="sticks" hidden><div class="pad"><button data-k="Space">上升</button><button data-k="KeyQ">左转</button><button data-k="KeyE">右转</button><button data-k="KeyZ">下降</button></div><div class="pad"><button data-k="KeyW">前进</button><button data-k="KeyA">左移</button><button data-k="KeyD">右移</button><button data-k="KeyS">后退</button></div></div>
+<div id="progress" hidden></div><div id="flightBottom">
+<select id="cam" aria-label="切换视角"><option value="chase">跟随</option><option value="forward">机头</option><option value="nadir">吊钩</option><option value="orbit">全景</option></select>
+<button id="closer">放大</button><button id="farther">缩小</button><button id="manual">自己飞</button><button id="hook">挂竹</button><button class="primary" id="auto">自动飞一趟</button>
+<select id="speed" aria-label="仿真速度"><option value="1">原速</option><option value="2">2 倍速</option><option value="3">3 倍速</option></select>
+</div>
+<div id="result" hidden role="dialog"><h1 id="finish"></h1><div id="outcome"></div><div class="row"><button id="redo" class="primary">再飞一次</button><button id="compare">换方案</button></div></div>
+</section>
+<div id="alert" role="alert" hidden></div>
+<dialog id="lesson" aria-labelledby="lessonTitle">
+<div class="study">
+<div class="row between"><strong class="rubric">竹山吊运 / 模拟课堂　E93</strong><button id="dismiss">返回选址 ×</button></div>
+<h1 id="lessonTitle">飞得更快，一定更省电吗？</h1>
+<p class="lede">先看这一趟，再看整组。点“看卸货”比较落货时的用电。</p>
+<p id="loading83" role="status">正在读取模拟记录…</p>
+<section id="loaded83" hidden>
+<div class="group84" role="group" aria-label="试验分组"><button id="new93" aria-pressed="true">卸货校准</button><button id="early84" aria-pressed="false">熟线 · 16 单</button><button id="late84" aria-pressed="false">原版 · 18 单</button></div>
+<div class="scenario">
+<label>山地长线<select id="job83"></select></label>
+<label>对比策略<select id="method83"></select></label>
+<label>假设可用容量<select id="capacity83"><option value="1">标称 100%</option><option value=".95">95%</option><option value=".9">90%</option><option value=".85">85%</option><option value=".8">80%</option></select></label>
+</div>
+<div id="chartBox">
+<div class="graphTop"><div><b id="current83"></b><br><span id="signal83"></span></div>
+<select id="axis83" aria-label="曲线指标"><option>水平速度</option><option>相对高度</option><option>横向位置</option><option>剩余电量</option></select></div>
+<canvas id="graph83" role="img" aria-label="两条模拟航迹随时间的变化"></canvas>
+<div class="controls83"><button id="go83">▶ 播放</button><input id="seek83" type="range" min="0" value="0" step=".1" aria-label="飞行进度"><output id="stamp83"></output><select id="rate83" aria-label="回放倍速"><option value="1">1×</option><option value="4">4×</option><option value="10" selected>10×</option></select></div>
+</div>
+<div id="choices83"></div>
+<table id="duel83"><thead><tr><th>全程结果</th><th>用时</th><th>模拟耗电</th><th>估计余电</th></tr></thead><tbody id="pair83"></tbody></table>
+<p id="explain83" aria-live="polite"></p>
+<section id="cost84"><button id="enter84">看卸货</button><div id="parts84"></div></section>
+<details id="audit83"><summary>查看全部任务和试验条件</summary><div id="summary83"></div>
+<p>卸货校准组与原版共用同一批 18 单。重新模拟了落地卸力的过程。学习策略在 18 单中全选持续提速，比原速平均早到卸区 2.7 秒，落地却晚 1.0 秒，平均多耗 4.7 Wh。单看一次不能代表整组。支撑力取最重连续 0.1 秒的平均值。模拟结果不能用来判定实物损伤。</p><p>熟线对照用了 32 个任务训练，另留 16 单。沿原线作基准。调优规则与固定加速相同。追加的固定改线在后段恢复原速、横移并抬高。按高度选则在后段机身相对估计卸区高于约 118 米时改线，否则继续加速。两条追加规则供复核，均在第一轮试验后提出。</p>
+<p>原版大高差组用最后连续 18 单，历史高差约 170 米。E86 在前 30 单固定前段加速，半程逐一尝试 5 种动作。2 单在确认挂点前停止。E86 在后 18 单与持续加速规则相同，平均比沿原线多耗 4.4 Wh，13 单多耗、5 单少耗。该组已用于前几轮复核。相同动作共用同一段模拟，未重复计算样本。两组有 6 单重合，不能相加。均来自同一作业日、同一线路，无风，含历史轨迹信息，不能代表新山场。</p>
+<p>本页用更新后的卸货逻辑复核。E86 的仪表、单帧和多帧模型在这组任务都选持续提速。图像取自较早的模拟挂点标志，不能据此判断视频有增益。半程减速指从参考速度加 1 米/秒改为减 1 米/秒。两种改线均恢复参考速度并抬高 2 米。旧版和熟线组保留旧权重。最近路线采用同日已结束的相近重载趟次，进场限速用上次运输的高度和速度估计需要多少下降时间。路上从起飞到进入卸区。卸货包含等待、下降和卸力，直到模拟脱钩。最后是脱钩后至落地。图中用电为模拟值，三段分别四舍五入。</p>
+<p>策略可在重载航程约 10% 和 55% 处调整巡航速度或三维路线。时序策略使用模拟标志的多帧位置和变化，单帧策略只保留最近一次有效窗口的末帧特征，仪表策略不读图像特征。三组均保留相同的底层视觉定位。</p>
+</details>
+<p class="fine83">本页回放独立长线的仿真记录，和地图当前选址分开。调整容量只复算相同耗电下的电量读数，不改变航迹。没有实测电池健康度。结果仅作教学，不用于实飞决策。</p>
+</section>
+</div>
+</dialog>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id), value=id=>$(id).value;
+const prefix=location.pathname.replace(/\/(ai|ai-pads)\/?$/,'').replace(/\/$/,'');
+const apiUrl=p=>prefix+p;
+const press=(id,on)=>$(id).setAttribute('aria-pressed',String(on));
+const show=(id,on)=>$(id).hidden=!on;
+const num=(x,d=1)=>x==null?'未知':Number(x).toFixed(d);
+const meters=x=>x==null?'未知':num(x)+' 米';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let generation=0,rec,choice,choices=[],pinA,pinB,prep,preparing,texture,teacher=false,expanded=false,picking='',noticeTimer;
+const request=async(path,data,timeoutMs=25000)=>{
+ const r=await fetch(apiUrl(path),{signal:AbortSignal.timeout(timeoutMs),...(data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{})});
+ const obj=await r.json().catch(()=>({}));if(!r.ok)throw Error(r.status>=500?'选址服务繁忙，请稍后重试':obj.detail||'服务暂时不可用');return obj;
+};
+function notify(s){clearTimeout(noticeTimer);$('alert').textContent=s;show('alert',true);noticeTimer=setTimeout(()=>show('alert',false),5000)}
+function hint(s){$('mapHint').textContent=s;show('mapHint',!!s)}
+function allow(ok){$('demo').disabled=$('preview').disabled=!ok}
+function setPick(which){
+ picking=which;press('moveA',which==='A');press('moveB',which==='B');
+ $('mapArea').classList.toggle('picking',!!which);$('layers').open=false;
+ show('pickTip',!!which);
+ $('pickTip').textContent='轻点设置'+(which==='A'?'起降坪 A':'装竹点 B')+'，再按上方按钮取消';
+ hint('')
+}
+function weights(){
+ const previous=+value('kg')||65;
+ const max={T70:65,T100:83,T100S:93,Future120:120}[value('model')];
+ $('kg').replaceChildren();
+ for(let n=25;n<=max;n+=5)$('kg').add(new Option(n+' 公斤',n));
+ $('kg').value=Math.min(previous,Math.floor(max/5)*5)
+}
+let sitesCatalog=[],losData=null,dikouOv=null,regPickTarget='A';
+function renderSiteBadges(s){
+ const box=$('terrainBadges');if(!box)return;
+ if(!s){box.innerHTML='';return}
+ const tags=[];
+ for(const t of (s.terrain_tiers||['Copernicus/FABDEM高程'])){
+  const cls=t.includes('雷达')?'tbadge radar':(t.includes('DSM')?'tbadge hd':'tbadge');
+  tags.push('<span class="'+cls+'">'+t+'</span>');
+ }
+ if(s.chm_source)tags.push('<span class="tbadge">树冠: '+(s.chm_source.includes('Meta')?'Meta 1m CHM':s.chm_source)+'</span>');
+ if(s.is_regional)tags.push('<span class="tbadge">道路: 2025 z17 硬化路/土路</span>');
+ if(s.empirical_field_data?.n_sorties)tags.push('<span class="tbadge hd">历史记录 · '+'同地名 '+s.empirical_field_data.n_sorties+' 条，端点待核</span>');
+ box.innerHTML=tags.join('');
+}
+function renderLosCard(){
+ const box=$('losCard');if(!box)return;
+ if(!losData){box.hidden=true;return}
+ box.hidden=false;
+ const isIndet=!!losData.los_indeterminate;
+ const isClear=!isIndet&&losData.occluded===false;
+ box.className=isClear?'':'warn';
+ const r=losData.recommended_relay,op=losData.field_ops||{};
+ const fmtS=v=>(v>=0?'+':'')+v+' m';
+ const status=isIndet
+  ?'⚠️ 两点重合或间距不足 20 m（实测 '+Number(losData.dist_m).toFixed(2)+' m），采样不足，无法判定通视'
+  :(isClear
+   ?'✅ 模型视线未受挡（全林冠最小净空 +'+losData.worst_canopy_clearance_m+' m，裸地 +'+losData.worst_bare_clearance_m+' m）'
+   :'⚠️ 山脊/全林冠遮挡 '+losData.worst_canopy_clearance_m+' m（裸地 '+losData.worst_bare_clearance_m+' m，距 A '+losData.worst_ridge.dist_from_a_m+' m 处）');
+ const relayHtml=r&&r.qualified!==false
+  ?('<div class="losBox"><b>📡 候选飞手高点 / 中继（需现场核实）</b>坐标: '+r.lat.toFixed(6)+', '+r.lon.toFixed(6)+'<br>海拔 '+r.elev_m+' m · 站位林冠 '+r.chm_at_relay_m+' m · 距 A '+r.dist_from_a_m+' m'+(r.d_road_m!=null?' · 距路 '+r.d_road_m+' m':'')+'<br>全林冠净空 A '+fmtS(r.clr_to_a_canopy_m)+' / B '+fmtS(r.clr_to_b_canopy_m)+'<br>裸地净空 A '+fmtS(r.clr_to_a_m)+' / B '+fmtS(r.clr_to_b_m)+' <small>(杆高'+r.antenna_h_m+'m·端点'+r.endpoint_clear_m+'m清障)</small> <button type="button" id="copyRelayBtn" style="min-height:24px;padding:0 6px;font-size:11px;margin-left:4px">复制坐标</button></div>')
+  :('<div class="losBox"><b>📡 高点/中继核查</b>'+(losData.relay_note||'搜索范围内未检出满足全林冠≥2m双通视的合格高点，请现场实勘确认。')+'</div>');
+ const opsHtml=op.feasible===false
+  ?('<div class="losBox"><b>⛔ 续航预算校验 ('+op.payload_kg+'kg)</b>单程 '+losData.dist_m+' m / 高差 '+(losData.dz_m>=0?'+':'')+losData.dz_m+' m<br>'+(op.infeasible_reason||'超出单电可用电量(1550Wh)或模型标定范围，不可估算')+'</div>')
+  :('<div class="losBox"><b>🔋 T100S 模型假设 ('+op.payload_kg+'kg)</b>单程 '+losData.dist_m+' m / 高差 '+(losData.dz_m>=0?'+':'')+losData.dz_m+' m<br>约 '+op.est_wh_per_trip+'Wh/趟 · 理论 <b>'+op.est_laps_per_bat+' 趟/电</b>(≤1550Wh) · 单趟 '+op.est_trip_s+'s<br>2电 '+op.tons_per_hour_2bat+' → <b>3电 '+op.tons_per_hour_3bat+' 吨/h (+'+op.gain_3bat_pct+'%)</b><br><small style="color:#64748b">假设可用 1550 Wh。每趟与每架次未必对应，载重和换电收益均未实测。</small></div>');
+ const hdrTag=isIndet?'距离不足·不可判断':(isClear?'几何通视·信号待核':(r?'建议核实高点':'无合格高点·需实勘'));
+ box.innerHTML='<h3><span>📡 通信视线与现场参考</span><small>'+hdrTag+'</small></h3><div>'+status+'</div><div class="losGrid">'+relayHtml+opsHtml+'</div>';
+ const cb=$('copyRelayBtn');
+ if(cb&&r)cb.onclick=()=>{navigator.clipboard?.writeText(r.lat.toFixed(6)+','+r.lon.toFixed(6));notify('已复制高点经纬度: '+r.lat.toFixed(6)+', '+r.lon.toFixed(6))};
+}
+function clearPreviousLos(){
+ losData=null;renderLosCard();show('profileBox',false);$('profileLabel').textContent='';
+ const cv=$('profile');cv.getContext('2d').clearRect(0,0,cv.width,cv.height);
+}
+async function refreshLos(){
+ if(!rec||!choice)return;
+ const id=generation;
+ try{
+  const d=await request('/api/ai/los_analysis',{site_id:rec.site_id,pad_a_xy:choice.pad_a_xy,pad_b_xy:choice.pad_b_xy,payload_kg:+value('kg')||75});
+  if(id!==generation)return;
+  losData=d;
+  show('profileBox',true);
+  renderLosCard();fitMap(true);profile();
+  }catch(e){
+  if(id!==generation)return;
+  clearPreviousLos();const box=$('losCard');box.className='warn';box.hidden=false;
+  box.textContent='当前方案的通视数据未返回，请重新选择方案复核。';
+ }
+}
+async function changeSite(){
+ const site=value('site');previousTrip=null;show('record',false);texture=null;pinA=pinB=null;losData=null;renderLosCard();$('method').value='auto';
+ const curMeta=sitesCatalog.find(s=>s.site_id===site);
+ renderSiteBadges(curMeta);
+ $('gxDay').hidden=site!=='DIKOU_XIELONGGANG';
+ if(curMeta&&curMeta.d_m>420){
+  if(+value('maxD')<curMeta.d_m+120)$('maxD').value=curMeta.d_m>850?'1200':'900';
+  if(+value('slope')<25)$('slope').value='25';
+  if(+value('limit')<60)$('limit').value='60';
+ }
+ const url=new URL(location.href);url.searchParams.set('site',site);history.replaceState({},'',url);
+ const img=new Image();img.onload=()=>{if(site===value('site')){texture=img;paint();if(open&&ready&&prep)refreshGround()}};
+ img.onerror=()=>{if(site===value('site'))notify('影像未加载，当前仅显示示意图层')};
+ img.src=apiUrl('/api/site/'+site+'/texture.jpg');
+ await recommend()
+}
+async function recommend(custom=false){
+ clearPreviousLos();const keepMap=rec?.site_id===value('site');const id=++generation;resetFingers();setPick('');allow(false);choice=rec=prep=preparing=null;expanded=false;
+ $('caution').textContent='仅供模拟，路况与场地需现场核实';$('list').textContent='正在比较候选点…';$('explain').textContent='';$('breakdown').textContent='';show('yardAlt',false);show('more',false);show('baseline',false);
+ hint('正在比较道路、坡度和历史堆放点…');if(!keepMap)paint();profile();
+ try{
+ const data=await request('/api/ai/recommend_pads',{site_id:value('site'),mode:value('method'),pad_a_xy:pinA,pad_b_xy:pinB,top_k:5,
+ constraints:{field_priority:true,prefer:value('pref'),max_road_dist_m:+value('limit'),max_slope_deg:+value('slope'),min_dist_m:+value('minD'),max_dist_m:+value('maxD'),payload_kg:+value('kg')}});
+ if(id!==generation)return;
+ rec=data;choices=rec.candidates.slice();
+ if(custom&&rec.pinned){rec.pinned.label='手选位置';choices.unshift(rec.pinned)}
+ if(rec.reference)rec.reference.label='原始位置';
+ if(rec.yard_alternative)rec.yard_alternative.label='更近的老堆场';
+ hint('');select(choices[0]);$('list').scrollLeft=0;
+ $('heatHint').textContent=(rec.heatmap.target==='pad_b'?'B':'A')+' 点适宜度，绿高橙低';
+ }catch(e){if(id!==generation)return;hint('暂未加载，请重试');$('list').innerHTML='<button id="retry">重新加载方案</button>';$('retry').onclick=()=>recommend(custom);notify(e.message)}
+}
+function risk(c){
+ let w=[];
+ if(!c.in_bounds)w.push('超出模拟边界');
+ if(c.distance_m<20)w.push('两点太近');
+ else if(c.distance_m<+value('minD'))w.push('低于最短航距');
+ else if(c.distance_m>+value('maxD'))w.push('航距超过 '+value('maxD')+' 米');
+ if(!c.pad_a_slope_ok)w.push('坡度超出设置');
+ if(c.road_dist_m==null)w.push('道路距离未知');
+ else if(c.road_dist_m>+value('limit'))w.push('距路超过目标');
+ else if(c.road_dist_m<1.5)w.push('可能占用路面');
+ if(c.canopy_clearance_a_m<1)w.push('起降坪贴近林冠');
+ for(const msg of c.warnings||[]){
+  if(msg.includes('地形隆起'))w.push(msg.split('，')[0].replace('直飞走廊存在','沿线有'));
+  if(msg.includes('山脊/林冠遮挡'))w.push('山脊或林冠可能遮挡信号');
+  if(msg.includes('装载点 B 坡度'))w.push('装竹点坡度偏陡')
+ }
+ if(c.canopy_clearance_b_m<1)w.push('装竹点贴近林冠');
+ return w
+}
+function cards(){
+ let visible=expanded?choices:choices.slice(0,3);
+ if(!visible.includes(choice))visible=[choice,...visible.slice(0,expanded?choices.length:2)];
+ $('list').replaceChildren(...visible.map(c=>{
+ let b=document.createElement('button');b.className='plan';b.setAttribute('aria-pressed',c===choice);
+ let title=(c.label||('方案 '+c.rank))+(c.field_match===false?' · 待核实':'');
+ let tag=teacher?num(c.score)+' 分':('单程 '+num(c.distance_m,0)+' 米');
+ b.innerHTML='<div class="row between"><div class="row"><span class="radio"></span><strong>'+title+'</strong></div><em>'+tag+'</em></div><div class="stats">'+
+ [['距路',meters(c.road_dist_m)],['距老堆场',meters(c.yard_dist_m)],['坪面坡度',num(c.slope_a_deg)+'°']].map(([t,v])=>'<span><small>'+t+'</small>'+v+'</span>').join('')+'</div>';
+ b.onclick=()=>select(c,true);return b
+ }));
+ const active=$('list').querySelector('[aria-pressed=true]');
+ if(active&&getComputedStyle($('list')).display==='flex'&&$('list').scrollWidth>$('list').clientWidth)$('list').scrollLeft=active.offsetLeft-$('list').firstElementChild.offsetLeft;
+ show('more',choices.length>3);$('more').textContent=expanded?'收起方案':'查看全部 '+choices.length+' 个方案';
+ show('yardAlt',!!rec.yard_alternative);
+ $('yardAlt').textContent=choice===rec.yard_alternative||choice.rank&&choice.rank===rec.yard_alternative?.rank?'回到推荐':'靠老堆场';
+ show('baseline',!!rec.reference);$('baseline').textContent=choice===rec.reference?'回到推荐':'对比原点'
+}
+function select(c,clicked=false){
+ clearTimeout(swipeTimer);
+ generation++;clearPreviousLos();choice=c;prep=preparing=null;setPick('');cards();
+ if(clicked){
+ const selected=$('list').querySelector('[aria-pressed=true]');
+ if(getComputedStyle($('list')).display==='flex'&&$('list').scrollWidth>$('list').clientWidth)$('list').scrollLeft=selected.offsetLeft-$('list').firstElementChild.offsetLeft;
+ selected.focus({preventScroll:true});
+ }
+ const r=rec.reference;
+ const diff=(key,label)=>{if(r?.[key]==null||c[key]==null)return '';let x=c[key]-r[key];return label+(Math.abs(x)<.05?'相同':(x<0?'缩短':'增加')+meters(Math.abs(x)))};
+ const delta=r&&c!==r?[diff('road_dist_m','距路'),diff('yard_dist_m','距老堆场')].filter(Boolean).join('，'):'';
+ $('explain').textContent=(delta?'与原始位置相比，'+delta+'。':'')+'距硬化路 '+meters(c.hard_road_dist_m)+'。'+(c.nearest_yard_sorties?'最近老堆场有 '+c.nearest_yard_sorties+' 个历史样本。':'');
+ const warnings=risk(c);
+ if(c.field_match===false&&!warnings.some(m=>/航距|坡度|起降坪|边界|路/.test(m)))warnings.unshift('起降坪条件未全部满足');
+ $('caution').textContent=(c.label||'方案 '+c.rank)+' · '+(warnings.slice(0,2).join('，')+(warnings.length>2?' 等'+warnings.length+'项':'')||'路况与场地需核实')+' · 仅供模拟';$('note').textContent=(warnings.length?warnings.join('，')+'。':'')+'仅供模拟。靠路不代表能通车，请现场核实路况、堆放空间和障碍。';
+ $('breakdown').innerHTML='<h2>为什么这样打分？</h2>'+Object.entries({road:'临路',history:'历史点',slope:'坡度',flatness:'平整度',canopy:'林冠',economy:'经济性',signal:'信号'}).map(([k,v])=>'<div class="meter">'+v+'<meter min="0" max="100" value="'+c.subscores[k]+'"></meter>'+num(c.subscores[k])+'</div>').join('')+'<small>单程 '+meters(c.distance_m)+'，B 比 A '+(c.dz_m<0?'低':'高')+meters(Math.abs(c.dz_m))+'。分数用于比较方案，不是安全概率。</small>';
+ allow(c.in_bounds&&c.distance_m>=20);fitMap(true);profile();refreshLos();
+ if(teacher&&!$('demo').disabled)prepare().catch(e=>notify(e.message))
+}
+function prepare(){
+ if(preparing)return preparing;
+ const id=generation;
+ preparing=request('/api/ai/prepare_scene',{site_id:rec.site_id,pad_a_xy:choice.pad_a_xy,pad_b_xy:choice.pad_b_xy}).then(d=>{
+ if(id!==generation)return null;
+ if(!d.in_bounds||d.distance_m<20||!d.scene3d)throw Error('坐标接近边界或间距过短，请换一组点');
+ prep=d;profile();return d
+ }).catch(e=>{if(id===generation){preparing=null;e.sceneFailure=true;throw e}return null});
+ return preparing
+}
+function teaching(yes){
+ teacher=yes;press('simple',!yes);press('classroom',yes);show('profileBox',yes);show('breakdown',yes);show('record',yes&&!!previousTrip);
+ $('heading').textContent=yes?'比较选址方案':'在哪儿收竹子？';
+ $('about').textContent=yes?'试着换一个靠路的起降坪。飞完后，调节可用容量，看余电怎样变。':'先选起降坪，再点「自动飞一趟」看挂竹和返程。';
+ $('preview').textContent=yes?'三维练习':'看三维';
+ const url=new URL(location.href);if(yes)url.searchParams.set('mode','class');else url.searchParams.delete('mode');history.replaceState({},'',url);
+ if(choice){cards();if(yes&&!$('demo').disabled)prepare().catch(e=>notify(e.message))}requestAnimationFrame(()=>{fitMap(true);profile()})
+}
+let scale=1,cx=0,cy=0,mw=0,mh=0,full=1;
+const map=$('map'),point=([x,y])=>[mw/2+(x-cx)*scale,mh/2-(y-cy)*scale];
+function canvasCtx(el){
+ const w=el.clientWidth,h=el.clientHeight,r=Math.min(devicePixelRatio,2);
+ if(el.width!==Math.round(w*r)||el.height!==Math.round(h*r)){el.width=Math.round(w*r);el.height=Math.round(h*r)}
+ const g=el.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);return g
+}
+function fitMap(route=false){
+ if(!choice)return;
+ const b=rec.bounds,a=choice.pad_a_xy,d=choice.pad_b_xy;
+ mw=map.clientWidth;mh=map.clientHeight;
+ full=Math.min(mw/(b.x_max-b.x_min),mh/(b.y_max-b.y_min));
+ if(route){
+ const xs=[a[0],d[0]],ys=[a[1],d[1]];
+ if(losData?.recommended_relay){xs.push(losData.recommended_relay.x);ys.push(losData.recommended_relay.y)}
+ const xlo=Math.min(...xs),xhi=Math.max(...xs),ylo=Math.min(...ys),yhi=Math.max(...ys);
+ cx=(xlo+xhi)/2;cy=(ylo+yhi)/2;
+ scale=Math.max(full,Math.min(full*2.25,(mw-150)/(Math.max(55,xhi-xlo)+65),(mh-142)/(Math.max(72,yhi-ylo)+76)))
+ }else{scale=full;cx=(b.x_min+b.x_max)/2;cy=(b.y_min+b.y_max)/2}
+ paint()
+}
+function paint(){
+ const g=canvasCtx(map);if(!rec||!choice)return;
+ const b=rec.bounds,[x,y]=point([b.x_min,b.y_max]),w=(b.x_max-b.x_min)*scale,h=(b.y_max-b.y_min)*scale;
+ g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.fillStyle='#3b5242';g.fillRect(x,y,w,h);
+ if(texture)g.drawImage(texture,x,y,w,h);
+ g.fillStyle='#08191b29';g.fillRect(x,y,w,h);
+ if($('heat').checked){
+ const m=rec.heatmap;m.values.forEach((v,i)=>{if(v<0)return;g.fillStyle='hsla('+v*1.44+',88%,51%,.46)';g.fillRect(x+i%m.nx*w/m.nx,y+(m.ny-1-Math.floor(i/m.nx))*h/m.ny,w/m.nx+.2,h/m.ny+.2)})
+ }
+ const trace=(pts,col,width,dash=[])=>{g.beginPath();pts.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.strokeStyle=col;g.lineWidth=width;g.setLineDash(dash);g.stroke();g.setLineDash([])};
+ if($('roads').checked)for(const road of rec.roads_local){
+ const pts=road.points.map(point);trace(pts,'#25180899',4);trace(pts,road.class==2?'#ffcd52':'#ff984c',2.3,road.class==2?[]:[6,4])
+ }
+ g.font='bold 13px sans-serif';g.textAlign='center';g.textBaseline='middle';
+ const dot=(u,v,r,fill)=>{g.beginPath();g.arc(u,v,r,0,Math.PI*2);g.fillStyle=fill;g.fill();g.strokeStyle='white';g.lineWidth=2;g.stroke()};
+ if($('yards').checked)for(const p of rec.hist_yards){
+ const [u,v]=point([p.x,p.y]);dot(u,v,p.n>=100?16:12,'#703faf');g.fillStyle='white';g.fillText(p.n,u,v)
+ }
+ const a=point(choice.pad_a_xy),d=point(choice.pad_b_xy);
+ if($('roads').checked&&choice.road_vec_xy){const end=point(choice.pad_a_xy.map((p,i)=>p+choice.road_vec_xy[i]));trace([a,end],'#ffdb65',3,[3,3]);dot(...end,4,'#e79908')}
+ trace([a,d],'#09251fd9',5);trace([a,d],'white',3,[9,6]);g.restore();g.textAlign="center";g.textBaseline="middle";g.font="bold 14px sans-serif";
+ function badge(u,v,str,col,ink){
+ const sz=g.measureText(str).width+20;u=clamp(u,sz/2+3,mw-sz/2-3);
+ g.shadowColor='#00170d99';g.shadowBlur=5;g.beginPath();g.roundRect(u-sz/2,v-15,sz,30,8);g.fillStyle=col;g.fill();g.shadowBlur=0;g.fillStyle=ink;g.fillText(str,u,v)
+ }
+ if(mh>258&&Math.hypot(a[0]-d[0],a[1]-d[1])>167)badge((a[0]+d[0])/2,(a[1]+d[1])/2,num(choice.distance_m,0)+' 米','#132b23eb','white');
+ if(losData?.recommended_relay){
+  const rr=point([losData.recommended_relay.x,losData.recommended_relay.y]);
+  dot(rr[0],rr[1],7,'#0ea5e9');
+  if(mh>240)badge(rr[0],clamp(rr[1]-24,52,mh-42),'📡 飞手高点','#0369a1','white');
+ }
+ g.font='bold 15px sans-serif';
+ for(const [i,[u,v]] of [a,d].entries()){
+ const color=i?'#ffd55e':'#00715a';dot(u,v,8,color);
+ let dir=v<94||(!i&&choice.road_vec_xy?.[1]>0&&v<mh-96)?1:-1;
+ if(mh<255){badge(u+(u>mw/2?-27:27),v,i?'B':'A',color,i?'#241e0d':'white');continue}
+ if(Math.abs(a[0]-d[0])<127&&Math.abs(a[1]-d[1])<100)dir=v>(a[1]+d[1])/2?1:-1;
+ badge(Math.min(u,mw-98),clamp(v+dir*30,73,mh-49),i?'B  装竹点':'A  起降坪',color,i?'#241e0d':'white')
+ }
+ const units=[1,2,5,10,20,50,100,200,500].filter(n=>n*scale<=80).pop()||1;
+ g.font='bold 12px sans-serif';g.textAlign='left';g.shadowColor='#000';g.shadowBlur=5;g.fillStyle='white';g.fillText(units+' 米',17,mh-68);trace([[17,mh-60],[17+units*scale,mh-60]],'white',2);g.shadowBlur=0;
+ $('legend').children[0].hidden=$('legend').children[1].hidden=!$('roads').checked;$('legend').children[2].hidden=!$('yards').checked;show('legend',$('roads').checked||$('yards').checked)
+}
+function zoom(f,x=mw/2,y=mh/2){
+ const old=scale;scale=clamp(scale*f,full,full*14);
+ cx+=(x-mw/2)*(1/old-1/scale);cy-=(y-mh/2)*(1/old-1/scale);paint()
+}
+let swipeTimer;
+function syncVisibleCard(){
+ const list=$('list');
+ if(!choice||open||getComputedStyle(list).display!=='flex'||list.scrollWidth<=list.clientWidth)return;
+ const r=list.getBoundingClientRect();
+ const visible=el=>{const rect=el.getBoundingClientRect();return Math.min(rect.right,r.right)-Math.max(rect.left,r.left)};
+ const best=[...list.children].sort((a,b)=>visible(b)-visible(a))[0];
+ const current=list.querySelector('[aria-pressed=true]');
+ if(current&&best&&visible(current)+1<visible(best))best.click()
+}
+$('list').onscroll=()=>{clearTimeout(swipeTimer);swipeTimer=setTimeout(syncVisibleCard,135)};
+const fingers=new Map();
+let drag=null,pinch=null;
+function resetFingers(){fingers.clear();drag=pinch=null}
+function pinchReading(){
+ const [a,b]=[...fingers.values()];
+ return {gap:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),x:(a.x+b.x)/2,y:(a.y+b.y)/2}
+}
+map.onpointerdown=e=>{
+ if(!choice||e.button!==0)return;
+ $('layers').open=false;map.setPointerCapture(e.pointerId);
+ const x=e.offsetX,y=e.offsetY;
+ fingers.set(e.pointerId,{x,y});
+ if(fingers.size===1){drag={x,y,cx,cy,id:e.pointerId};return}
+ // Multiple fingers always mean navigation, even if the last one hardly moves.
+ drag=null;
+ if(fingers.size===2)pinch={...pinchReading(),cx,cy,scale}
+};
+map.onpointermove=e=>{
+ if(!fingers.has(e.pointerId)||!rec)return;
+ const x=e.offsetX,y=e.offsetY,b=rec.bounds;
+ fingers.set(e.pointerId,{x,y});
+ if(pinch&&fingers.size===2){
+  const now=pinchReading();
+  scale=clamp(pinch.scale*now.gap/pinch.gap,full,full*14);
+  cx=clamp(pinch.cx+(pinch.x-mw/2)/pinch.scale-(now.x-mw/2)/scale,b.x_min,b.x_max);
+  cy=clamp(pinch.cy-(pinch.y-mh/2)/pinch.scale+(now.y-mh/2)/scale,b.y_min,b.y_max);
+  paint();return
+ }
+ if(!drag||drag.id!==e.pointerId)return;
+ const dx=x-drag.x,dy=y-drag.y;
+ if(Math.hypot(dx,dy)>5)drag.moved=true;
+ if(drag.moved){cx=clamp(drag.cx-dx/scale,b.x_min,b.x_max);cy=clamp(drag.cy+dy/scale,b.y_min,b.y_max);paint()}
+};
+map.onpointercancel=resetFingers;
+map.onlostpointercapture=e=>{if(fingers.has(e.pointerId))resetFingers()};
+map.onpointerup=e=>{
+ const tap=fingers.size===1&&drag?.id===e.pointerId&&!drag.moved&&Math.hypot(e.offsetX-drag.x,e.offsetY-drag.y)<=5;
+ fingers.delete(e.pointerId);drag=pinch=null;
+ if(!tap||!picking||!choice)return;
+ const x=cx+(e.offsetX-mw/2)/scale,y=cy-(e.offsetY-mh/2)/scale,b=rec.bounds;
+ if(x<b.x_min+16||x>b.x_max-16||y<b.y_min+16||y>b.y_max-16)return notify('请在影像边界以内选点');
+ const xy=[+x.toFixed(1),+y.toFixed(1)];
+ pinA=picking==='A'?xy:choice.pad_a_xy;pinB=picking==='B'?xy:choice.pad_b_xy;
+ $('method').value=picking==='A'?'fix_a':'fix_b';recommend(true)
+};
+map.addEventListener('wheel',e=>{if(choice){e.preventDefault();zoom(e.deltaY<0?1.16:1/1.16,e.offsetX,e.offsetY)}},{passive:false});
+function profile(){
+ if(!teacher&&!losData)return;const el=$('profile'),g=canvasCtx(el),w=el.clientWidth,h=el.clientHeight;
+ if(w<10||h<10)return;
+ if(losData?.los_indeterminate){
+  $('profileLabel').textContent='⚠️ 距离不足 20 m（实测 '+Number(losData.dist_m).toFixed(2)+' m）· 无法判定通视';
+  g.fillStyle='#fef3c7';g.fillRect(0,0,w,h);
+  g.strokeStyle='#f59e0b';g.lineWidth=1.5;g.strokeRect(1,1,w-2,h-2);
+  g.fillStyle='#92400e';g.font='bold 12px sans-serif';g.textAlign='center';
+  g.fillText('两点重合或间距不足 20 m（实测 '+Number(losData.dist_m).toFixed(2)+' m），无有效通视剖面',w/2,h/2+4);
+  return
+ }
+ const lp=losData?.profile;
+ const p=prep?.scene3d.profile;
+ if(lp&&lp.ground_m?.length>2){
+  $('profileLabel').textContent=(losData.occluded===false?'✅ 几何通视，信号待核':'⚠️ 通信视线受遮挡 '+losData.worst_canopy_clearance_m+'m')+' · 落差 '+(losData.dz_m>=0?'+':'')+losData.dz_m+'m';
+  const gz=lp.ground_m,tz=lp.canopy_top_m,lz=lp.los_ray_m;
+  const lo=Math.min(...gz)-8,hi=Math.max(...tz,...lz)+10;
+  const yy=z=>h-19-(z-lo)/Math.max(1,hi-lo)*(h-30);
+  for(const [arr,color] of [[tz,'#95c986'],[gz,'#28664e']]){
+   g.fillStyle=color;g.beginPath();g.moveTo(0,h-19);arr.forEach((z,i)=>g.lineTo(i/(arr.length-1)*w,yy(z)));g.lineTo(w,h-19);g.fill()
+  }
+  g.save();g.beginPath();lz.forEach((z,i)=>i?g.lineTo(i/(lz.length-1)*w,yy(z)):g.moveTo(0,yy(z)));
+  g.strokeStyle=losData.occluded?'#dc2626':'#0284c7';g.lineWidth=2.2;g.setLineDash([6,4]);g.stroke();g.restore();
+  g.fillStyle='#132b23';g.font='12px sans-serif';g.textAlign='left';g.fillText('A '+losData.pad_a.elev_m+'m',2,h-4);
+  g.textAlign='right';g.fillText('B '+losData.pad_b.elev_m+'m',w-2,h-4);
+  g.textAlign='center';g.fillText('单程 '+losData.dist_m+'m（斜距 '+losData.slant_m+'m）',w/2,h-4);
+  return
+ }
+ $('profileLabel').textContent=p?'林冠栅格 '+p.resolution_m+' 米':'等待场景';if(!p)return;
+ const top=p.z.map((z,i)=>z+p.chm[i]),lo=Math.min(...p.z)-6,hi=Math.max(...top);
+ const yy=z=>h-19-(z-lo)/(hi-lo)*(h-30);
+ for(const [arr,color] of [[top,'#95c986'],[p.z,'#28664e']]){
+ g.fillStyle=color;g.beginPath();g.moveTo(0,h-19);arr.forEach((z,i)=>g.lineTo(i/(arr.length-1)*w,yy(z)));g.lineTo(w,h-19);g.fill()
+ }
+ g.font='13px sans-serif';g.fillText('A 起降坪',0,h-3);g.textAlign='right';g.fillText('B 装竹点',w,h-3);g.textAlign='center';g.fillText('单程 '+meters(prep.distance_m),w/2,h-3)
+}
+$('plus').onclick=()=>zoom(1.5);$('minus').onclick=()=>zoom(1/1.5);$('fit').onclick=()=>fitMap();
+for(const id of ['roads','heat','yards'])$(id).onchange=paint;
+for(const k of ['A','B'])$('move'+k).onclick=()=>{if(choice)setPick(k===picking?'':k)};
+$('more').onclick=()=>{expanded=!expanded;cards()};
+$('yardAlt').onclick=()=>select(choice===rec.yard_alternative||choice.rank&&choice.rank===rec.yard_alternative?.rank?rec.candidates[0]:(choices.find(c=>c.rank&&c.rank===rec.yard_alternative.rank)||rec.yard_alternative),true);
+$('baseline').onclick=()=>select(choice===rec.reference?rec.candidates[0]:rec.reference,true);
+$('restore').onclick=()=>{pinA=pinB=null;$('method').value='auto';recommend().then(()=>{if(rec?.reference)select(rec.reference)})};
+$('site').onchange=changeSite;
+$('simple').onclick=()=>teaching(false);$('classroom').onclick=()=>teaching(true);
+for(const id of ['model','kg','limit','minD','maxD','pref','slope','method'])$(id).onchange=()=>{
+ if(id==='model')weights();
+ if(id==='method'){
+ pinA=value(id)==='fix_a'?choice?.pad_a_xy:null;pinB=['auto','fix_b'].includes(value(id))?choice?.pad_b_xy:null
+ }
+ recommend(id!=='method'&&choice===rec?.pinned)
+};
+new ResizeObserver(()=>{fitMap(true);profile()}).observe(map);
+function populateSitesDropdown(sites){
+ sitesCatalog=sites||[];
+ let legacyIdx=0;
+ $('site').replaceChildren(...sitesCatalog.map(s=>{
+  if(s.is_regional){
+   const lbl=((s.display_name||s.site_id).replace('（明日现场）',''))+' · '+num(s.d_m,0)+'m';
+   return new Option(lbl,s.site_id);
+  }
+  legacyIdx++;
+  return new Option('林班 '+String(legacyIdx).padStart(2,'0')+' · '+s.site_id,s.site_id);
+ }));
+}
+function drawDikouPicker(){
+ const el=$('dikouMap');if(!el||$('regionDrawer').hidden)return;
+ const g=canvasCtx(el),w=el.clientWidth,h=el.clientHeight;
+ if(w<20||h<20)return;
+ g.fillStyle='#102a24';g.fillRect(0,0,w,h);
+ const b=(dikouOv&&dikouOv.bounds)||[118.3125,26.6486,118.6146,26.8458];
+ const pad=18,lon0=b[0]-0.015,lon1=b[2]+0.015,lat0=b[1]-0.012,lat1=b[3]+0.012;
+ const proj=(lo,la)=>[pad+(lo-lon0)/(lon1-lon0)*(w-2*pad),h-pad-(la-lat0)/(lat1-lat0)*(h-2*pad)];
+ if(dikouOv?.geometry){
+  const polys=dikouOv.geometry.type==='Polygon'?[dikouOv.geometry.coordinates]:dikouOv.geometry.coordinates;
+  g.fillStyle='#1c4c3f';g.strokeStyle='#7be0b5';g.lineWidth=1.6;
+  for(const poly of polys){
+   g.beginPath();
+   for(const ring of poly){ring.forEach(([lo,la],i)=>{const [x,y]=proj(lo,la);i?g.lineTo(x,y):g.moveTo(x,y)});g.closePath()}
+   g.fill();g.stroke();
+  }
+ }
+ for(const hs of (dikouOv?.lifting_hotspots||[])){
+  const [x,y]=proj(hs.lon,hs.lat);
+  g.beginPath();g.arc(x,y,Math.min(7,2.5+Math.sqrt(hs.count)*0.6),0,Math.PI*2);
+  g.fillStyle='rgba(192,132,252,0.78)';g.fill();
+ }
+ // Gangxi star
+ const [gx,gy]=proj(118.602247,26.768644);
+ g.fillStyle='#facc15';g.beginPath();g.arc(gx,gy,5,0,Math.PI*2);g.fill();
+ g.font='bold 11px sans-serif';g.fillText('★蟹龙岗',gx-42,gy-7);
+ // Current A/B inputs
+ const laA=parseFloat($('regLatA').value),loA=parseFloat($('regLonA').value);
+ if(isFinite(laA)&&isFinite(loA)){const [ax,ay]=proj(loA,laA);g.fillStyle='#10b981';g.beginPath();g.arc(ax,ay,5,0,Math.PI*2);g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke()}
+ const laB=parseFloat($('regLatB').value),loB=parseFloat($('regLonB').value);
+ if(isFinite(laB)&&isFinite(loB)){const [bx,by]=proj(loB,laB);g.fillStyle='#f59e0b';g.beginPath();g.arc(bx,by,5,0,Math.PI*2);g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke()}
+ el._bounds=[lon0,lat0,lon1,lat1,pad];
+}
+async function ensureDikouOverview(){
+ if(dikouOv){drawDikouPicker();return}
+ try{dikouOv=await request('/api/ai/dikou_overview');drawDikouPicker()}catch(e){}
+}
+$('toggleRegion').onclick=()=>{const showIt=$('regionDrawer').hidden;$('regionDrawer').hidden=!showIt;if(showIt)ensureDikouOverview()};
+$('closeRegionBtn').onclick=()=>{$('regionDrawer').hidden=true};
+$('pickRegMode').onclick=()=>{regPickTarget=regPickTarget==='A'?'B':'A';$('pickRegMode').textContent='地图点选: '+(regPickTarget==='A'?'A 起降点':'B 卸货点')};
+$('dikouMap').onclick=e=>{
+ const el=$('dikouMap'),b=el._bounds;if(!b)return;
+ const [lon0,lat0,lon1,lat1,pad]=b,w=el.clientWidth,h=el.clientHeight;
+ const lo=lon0+clamp((e.offsetX-pad)/(w-2*pad),0,1)*(lon1-lon0);
+ const la=lat0+clamp((h-pad-e.offsetY)/(h-2*pad),0,1)*(lat1-lat0);
+ if(regPickTarget==='A'){$('regLonA').value=lo.toFixed(6);$('regLatA').value=la.toFixed(6);regPickTarget='B';$('pickRegMode').textContent='地图点选: B 卸货点'}
+ else{$('regLonB').value=lo.toFixed(6);$('regLatB').value=la.toFixed(6);regPickTarget='A';$('pickRegMode').textContent='地图点选: A 起降点'}
+ drawDikouPicker();
+};
+for(const btn of document.querySelectorAll('#regionBar [data-jump]')){
+ btn.onclick=async()=>{
+  const sid=btn.getAttribute('data-jump');
+  if(!sitesCatalog.some(s=>s.site_id===sid)){notify('场景未预热，正在刷新列表');await boot();return}
+  $('site').value=sid;await changeSite();
+ };
+}
+$('gpsJump').onclick=()=>{
+ if(!navigator.geolocation)return notify('当前浏览器不支持 GPS 定位');
+ notify('正在获取手机/设备 GPS 坐标…');
+ navigator.geolocation.getCurrentPosition(pos=>{
+  $('regLonA').value=pos.coords.longitude.toFixed(6);
+  $('regLatA').value=pos.coords.latitude.toFixed(6);
+  $('regLonB').value='';$('regLatB').value='';
+  $('regName').value='GPS现场_'+pos.coords.latitude.toFixed(3)+'_'+pos.coords.longitude.toFixed(3);
+  $('regionDrawer').hidden=false;ensureDikouOverview();
+  notify('已填入当前 GPS 坐标，点「实时生成三维场景」即可开始选点！');
+ },err=>notify('定位失败（需 HTTPS 与位置权限）：'+err.message),{enableHighAccuracy:true,timeout:10000});
+};
+$('buildRegionBtn').onclick=async()=>{
+ const loA=parseFloat($('regLonA').value),laA=parseFloat($('regLatA').value);
+ if(!isFinite(loA)||!isFinite(laA))return notify('请填入合法的 A 点经纬度');
+ const loB=$('regLonB').value.trim()?parseFloat($('regLonB').value):null;
+ const laB=$('regLatB').value.trim()?parseFloat($('regLatB').value):null;
+ $('buildRegionBtn').disabled=true;$('regStatus').textContent='正在裁切南平高程/2025土路/1m树冠/雷达地形与Esri卫星影像（约3–15秒）…';
+ try{
+  const res=await request('/api/ai/build_region',{lon_a:loA,lat_a:laA,lon_b:loB,lat_b:laB,name:$('regName').value.trim(),fuse_radar:$('regFuseRadar').checked,fuse_local_dsm:true},90000);
+  if(res.sites)populateSitesDropdown(res.sites);
+  $('site').value=res.site_id;
+  $('regStatus').textContent='已构建完成 ('+(res.build_seconds||0)+'s)：'+(res.scene_meta?.terrain_tiers||[]).join(' + ');
+  $('regionDrawer').hidden=true;
+  await changeSite();
+ }catch(e){$('regStatus').textContent='构建失败：'+e.message;notify(e.message)}
+ finally{$('buildRegionBtn').disabled=false}
+};
+async function boot(){
+ $('classic').href=$('oldLink').href=apiUrl('/');
+ if($('nanpingLink'))$('nanpingLink').href=apiUrl('/nanping');
+ if($('offlinePackLink'))$('offlinePackLink').href=apiUrl('/api/ai/offline_dikou_pack.zip');
+ const params=new URLSearchParams(location.search);weights();teaching(params.get('mode')==='class');
+ try{
+ const {sites}=await request('/api/sites');
+ populateSitesDropdown(sites);
+ const site=params.get('site')||'DIKOU_XIELONGGANG';$('site').value=sites.some(s=>s.site_id===site)?site:(sites.find(s=>s.site_id==='A0009_S0026')||sites[0]).site_id;
+ if(params.get('site')&&site!==value('site'))notify('未找到指定林班，已打开默认林班')
+ await changeSite()
+ }catch(e){hint('林班读取失败');$('list').innerHTML='<button id="again">重试</button>';$('again').onclick=boot}
+}
+
+  function loadThreeScript() {
+    if (window.THREE) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = apiUrl("/static/three.min.js");
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error("无法加载本地 three.min.js: " + s.src));
+      document.head.appendChild(s);
+    });
+  }
+
+  // ---------------- Weather Presets (aligned with world_model_renderer.py)
+  const WEATHERS = {
+    sichuan_clear:   { bg: 0x8bb4cf, top: 0x265d9c, mid: 0x7db3d4, bot: 0xd9e8f2, fog: 0x99bbd1, fogD: 0.00115, sunCol: 0xfff3d8, sunI: 1.48, sunPos: [260, 320, 210], hemiTop: 0xdbeafe, hemiBot: 0x1e3824, hemiI: 0.85, exp: 1.00 },
+    sichuan_mist:    { bg: 0x9aaab6, top: 0x627a8c, mid: 0x95a8b6, bot: 0xcbd5dc, fog: 0x9aaab6, fogD: 0.00225, sunCol: 0xf1f5f9, sunI: 0.92, sunPos: [180, 360, 140], hemiTop: 0xd4dee6, hemiBot: 0x26382b, hemiI: 1.05, exp: 0.98 },
+    morning_sun:     { bg: 0xaab4c2, top: 0x3b638f, mid: 0xc9a58b, bot: 0xf3dcc5, fog: 0xbdaea4, fogD: 0.00145, sunCol: 0xffd7a3, sunI: 1.55, sunPos: [420, 165, 190], hemiTop: 0xffe4c4, hemiBot: 0x1d3322, hemiI: 0.78, exp: 0.96 },
+    overcast_diffuse:{ bg: 0x8fa1ad, top: 0x6f8394, mid: 0x94a4af, bot: 0xbec9d1, fog: 0x92a3af, fogD: 0.00130, sunCol: 0xf4f7fa, sunI: 0.80, sunPos: [120, 420, 120], hemiTop: 0xe2e8f0, hemiBot: 0x273b2c, hemiI: 1.15, exp: 1.02 },
+  };
+
+
+  let renderer, scene, mainCam, pipCam, dirLight, hemiLight, skyMat;
+  let terrainGroup, forestGroup, propsGroup, aiOverlayGroup;
+  let aiPadBeaconsGroup, aiRoads3DGroup, aiYards3DGroup;
+
+  let droneGroup, cableLine, cableGeo, hookMesh, bundleGroup, padAMesh, padBMesh, pathArc;
+  let rotorDiscs = [], fpvArmsGroup, windPts, windArr;
+  let bambooMeshCache = null;
+
+  const enuTo3 = (x, y, z) => new THREE.Vector3(x, z, -y);
+  const sampleZ = (x, y) => {
+    if (!zGridMeta) return 0;
+    const { x_min, x_max, y_min, y_max, nx, ny, z_grid } = zGridMeta;
+    const fx = Math.max(0, Math.min(nx - 1.0001, (x - x_min) / Math.max(x_max - x_min, 1e-6) * (nx - 1)));
+    const fy = Math.max(0, Math.min(ny - 1.0001, (y - y_min) / Math.max(y_max - y_min, 1e-6) * (ny - 1)));
+    const ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy;
+    const v00 = z_grid[iy * nx + ix], v10 = z_grid[iy * nx + ix + 1];
+    const v01 = z_grid[(iy + 1) * nx + ix], v11 = z_grid[(iy + 1) * nx + ix + 1];
+    return (1 - ty) * ((1 - tx) * v00 + tx * v10) + ty * ((1 - tx) * v01 + tx * v11);
+  };
+
+
+  function initThree() {
+    smoothUav = new THREE.Vector3(0, 16, 0);
+    const canvas = document.getElementById("glCanvas");
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth,window.innerHeight,false);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.0;
+    if (THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
+
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x8bb4cf);
+    scene.fog = new THREE.FogExp2(0x99bbd1, 0.00115);
+
+    mainCam = new THREE.PerspectiveCamera(59, window.innerWidth / window.innerHeight, 0.25, 5500);
+    pipCam = new THREE.PerspectiveCamera(64, 216 / 122, 0.25, 3600);
+
+    // Sky Dome
+    const skyGeo = new THREE.SphereGeometry(4200, 32, 16);
+    skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false,
+      uniforms: {
+        topColor: { value: new THREE.Color(0x265d9c) },
+        midColor: { value: new THREE.Color(0x7db3d4) },
+        botColor: { value: new THREE.Color(0xd9e8f2) },
+      },
+      vertexShader: "varying vec3 vW; void main(){ vec4 wp = modelMatrix * vec4(position,1.0); vW = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }",
+      fragmentShader: "uniform vec3 topColor, midColor, botColor; varying vec3 vW; void main(){ float h = clamp(normalize(vW).y, 0.0, 1.0); vec3 c = h < 0.28 ? mix(botColor, midColor, h/0.28) : mix(midColor, topColor, (h-0.28)/0.72); gl_FragColor = vec4(c, 1.0); }",
+    });
+    scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+    hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e3824, 0.85);
+    scene.add(hemiLight);
+    dirLight = new THREE.DirectionalLight(0xfff3d8, 1.48);
+    dirLight.position.set(260, 320, 210);
+    scene.add(dirLight);
+
+    terrainGroup = new THREE.Group();
+    forestGroup = new THREE.Group();
+    propsGroup = new THREE.Group();
+    aiOverlayGroup = new THREE.Group();
+    aiRoads3DGroup = new THREE.Group();
+    aiYards3DGroup = new THREE.Group();
+    aiPadBeaconsGroup = new THREE.Group();
+    aiOverlayGroup.add(aiRoads3DGroup, aiYards3DGroup, aiPadBeaconsGroup);
+    scene.add(terrainGroup, forestGroup, propsGroup, aiOverlayGroup);
+
+    buildDroneMesh();
+    buildCableAndBundle();
+
+    detailDrone();
+    applyWeather(curWeather);
+    cableLine.frustumCulled=false;
+    renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<820?1.2:1.5));
+    window.addEventListener('resize',resizeFlight);
+  }
+  function applyWeather(name) {
+    curWeather = name;
+    const w = WEATHERS[name] || WEATHERS.sichuan_clear;
+    scene.background.setHex(w.bg);
+    scene.fog.color.setHex(w.fog);
+    scene.fog.density = w.fogD;
+    skyMat.uniforms.topColor.value.setHex(w.top);
+    skyMat.uniforms.midColor.value.setHex(w.mid);
+    skyMat.uniforms.botColor.value.setHex(w.bot);
+    dirLight.color.setHex(w.sunCol);
+    dirLight.intensity = w.sunI;
+    dirLight.position.set(...w.sunPos);
+    hemiLight.color.setHex(w.hemiTop);
+    hemiLight.groundColor.setHex(w.hemiBot);
+    hemiLight.intensity = w.hemiI;
+    renderer.toneMappingExposure = w.exp;
+  }
+
+  function buildDroneMesh() {
+    droneGroup = new THREE.Group();
+    const carbon = new THREE.MeshStandardMaterial({ color: 0x1a222b, roughness: 0.42, metalness: 0.55 });
+    const agrasGreen = new THREE.MeshStandardMaterial({ color: 0x1f2933, roughness: 0.45, metalness: 0.4 });
+    const orangeAcc = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.35 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.34, 0.88), agrasGreen);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.44, 0.16, 8), orangeAcc);
+    cap.position.y = 0.24;
+    droneGroup.add(body, cap);
+
+    const nose = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.12, 0.24), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+    nose.position.set(0.46, 0.02, 0);
+    droneGroup.add(nose);
+
+    const skidMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.45 });
+    for (const s of [-1, 1]) {
+      const skid = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 1.05, 8), skidMat);
+      skid.rotation.z = Math.PI / 2;
+      skid.position.set(0, -0.44, s * 0.42);
+      droneGroup.add(skid);
+    }
+
+    const armAngles = [45, 135, 225, 315];
+    const rotorMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.26, side: THREE.DoubleSide });
+    const bladeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+    armAngles.forEach((deg, idx) => {
+      const rad = deg * Math.PI / 180;
+      const mx = Math.cos(rad) * 1.15, mz = Math.sin(rad) * 1.15;
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.048, 1.25, 7), carbon);
+      arm.position.set(mx * 0.52, 0.04, mz * 0.52);
+      arm.rotation.z = Math.PI / 2;
+      arm.rotation.y = -rad;
+      const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.18, 10), carbon);
+      motor.position.set(mx, 0.13, mz);
+      const rg = new THREE.Group();
+      rg.position.set(mx, 0.24, mz);
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(0.68, 18), rotorMat);
+      disc.rotation.x = -Math.PI / 2;
+      const b1 = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.015, 0.07), bladeMat);
+      const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.015, 1.32), bladeMat);
+      rg.add(disc, b1, b2);
+      const led = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8),
+        new THREE.MeshBasicMaterial({ color: (idx === 0 || idx === 3) ? 0x22c55e : 0xef4444 }));
+      led.position.set(mx, 0.04, mz);
+      droneGroup.add(arm, motor, rg, led);
+      rotorDiscs.push(rg);
+    });
+    scene.add(droneGroup);
+
+    // Subtle dark-carbon front rotor corner tips mounted in Forward FPV camera space
+    fpvArmsGroup = new THREE.Group();
+    const fpvCarbon = new THREE.MeshBasicMaterial({ color: 0x10151b });
+    const fpvDiscMat = new THREE.MeshBasicMaterial({ color: 0x1e293b, transparent: true, opacity: 0.30, side: THREE.DoubleSide });
+    for (const side of [-1, 1]) {
+      const a = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.58, 6), fpvCarbon);
+      a.position.set(side * 0.62, 0.41, -0.78);
+      a.rotation.z = side * 1.18;
+      a.rotation.x = 0.25;
+      const d = new THREE.Mesh(new THREE.CircleGeometry(0.24, 18), fpvDiscMat);
+      d.position.set(side * 0.78, 0.45, -0.86);
+      d.rotation.x = -Math.PI / 2 + 0.35;
+      fpvArmsGroup.add(a, d);
+    }
+    mainCam.add(fpvArmsGroup);
+    scene.add(mainCam);
+  }
+
+  function buildCableAndBundle() {
+    const pts = new Float32Array(10 * 3);
+    cableGeo = new THREE.BufferGeometry();
+    cableGeo.setAttribute("position", new THREE.BufferAttribute(pts, 3));
+    cableLine = new THREE.Line(cableGeo, new THREE.LineBasicMaterial({ color: 0xdfd7aa, linewidth: 2 }));
+    scene.add(cableLine);
+
+    hookMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.28, 8),
+      new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.35 }));
+    scene.add(hookMesh);
+
+    bundleGroup = new THREE.Group();
+    const gMat1 = new THREE.MeshStandardMaterial({ color: 0x4b5f24, roughness: 0.70 });
+    const gMat2 = new THREE.MeshStandardMaterial({ color: 0x6b6032, roughness: 0.74 });
+    const strapMat = new THREE.MeshStandardMaterial({ color: 0xe6a10a, roughness: 0.55 });
+    for (let i = 0; i < 11; i++) {
+      const a = (i / 11) * Math.PI * 2;
+      const r = i < 7 ? 0.14 : 0.06;
+      const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.068, 5.4, 6), i % 2 ? gMat1 : gMat2);
+      stalk.rotation.z = Math.PI / 2;
+      stalk.position.set(0, Math.sin(a) * r, Math.cos(a) * r);
+      bundleGroup.add(stalk);
+    }
+    for (const sx of [-0.95, 0.95]) {
+      const strap = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.036, 6, 14), strapMat);
+      strap.rotation.y = Math.PI / 2;
+      strap.position.x = sx;
+      bundleGroup.add(strap);
+    }
+    scene.add(bundleGroup);
+  }
+
+
+  function fbmRidge(x, y) {
+    let h = 0;
+    h += 82.0 * (0.5 + 0.5 * Math.sin(0.0018 * x + 0.0014 * y + 0.7)) * Math.cos(0.0013 * x - 0.0020 * y);
+    h += 44.0 * Math.sin(0.0036 * x - 0.0024 * y + 1.4) * Math.cos(0.0029 * y + 0.4);
+    h += 20.0 * Math.sin(0.0068 * x + 0.0055 * y + 2.1);
+    return h;
+  }
+
+  function clearGroup(grp) {
+    while (grp.children.length > 0) {
+      const ch = grp.children[0];
+      grp.remove(ch);
+      if (ch.children && ch.children.length) clearGroup(ch);
+      if(ch.isInstancedMesh)ch.dispose?.();
+      if(ch.material?.map)ch.material.map.dispose();
+      if (ch.geometry) ch.geometry.dispose();
+      if (ch.material) {
+        if (Array.isArray(ch.material)) ch.material.forEach(m => m && m.dispose && m.dispose());
+        else if (ch.material.dispose) ch.material.dispose();
+      }
+    }
+  }
+
+  function makeBambooGeom(variant) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(variant.positions, 3));
+    g.setAttribute("normal", new THREE.Float32BufferAttribute(variant.normals, 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(variant.colors, 3));
+    return g;
+  }
+
+  async function ensureBambooMeshes() {
+    if (bambooMeshCache) return bambooMeshCache;
+    try {
+      const r = await fetch(apiUrl("/api/assets/bamboo_meshes.json"));
+      bambooMeshCache = await r.json();
+    } catch (e) {
+      bambooMeshCache = { variants: [] };
+    }
+    return bambooMeshCache;
+  }
+
+
+// Triangular leaf fans use the original clump surface. Cut narrow blades into the fans.
+function bambooFoliage(g){
+ const c=document.createElement('canvas');c.width=c.height=256;
+ const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,14,14);
+ ctx.strokeStyle='#f7ffec';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(128,252);ctx.lineTo(128,16);ctx.stroke();
+ for(let k=0;k<14;k++){
+  const y=248-k*15,reach=(y*.42+8)*(1+.11*Math.sin(k*71));
+  for(const dir of [-1,1]){
+   ctx.fillStyle=k%3?'#fffffc':'#d5eebe';
+   ctx.beginPath();ctx.moveTo(128,y);ctx.quadraticCurveTo(128+dir*reach*.52,y-7,128+dir*reach,y-46);
+   ctx.quadraticCurveTo(128+dir*reach*.52,y-39,128,y-14);ctx.fill()
+  }
+ }
+ const uv=[],a=g.attributes.color;
+ for(let i=0;i<a.count;i+=3){
+  if(a.getX(i)>.22)uv.push(.025,.975,.025,.975,.025,.975);
+  else uv.push(.5,.02,0,.94,1,.94)
+ }
+ g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+ return new THREE.CanvasTexture(c)
+}
+function detailDrone(){
+ const graphite=new THREE.MeshStandardMaterial({color:0x26323a,metalness:.44,roughness:.56});
+ const trim=new THREE.MeshStandardMaterial({color:0xe8e9dd,roughness:.6});
+ const amber=new THREE.MeshStandardMaterial({color:0xf69d32,roughness:.6});
+ function body(geometry,material,x,y,z){
+  const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);droneGroup.add(m);return m
+ }
+ for(const side of [-1,1]){
+  for(const x of [-.35,.35]){
+   body(new THREE.CylinderGeometry(.026,.032,.43,8),graphite,x,-.245,.34*side).rotation.x=-side*.39;
+   body(new THREE.CylinderGeometry(.034,.034,.055,8),amber,x,-.37,.392*side).rotation.x=-side*.39
+  }
+  body(new THREE.BoxGeometry(.75,.11,.09),trim,0,.09,.43*side);
+  body(new THREE.BoxGeometry(.56,.22,.21),graphite,0,.21,.272*side);
+  for(let i=-3;i<=3;i++)body(new THREE.BoxGeometry(.029,.025,.16),trim,i*.067,.323,.27*side);
+  body(new THREE.BoxGeometry(.25,.078,.055),amber,-.23,.08,.476*side)
+ }
+ body(new THREE.CylinderGeometry(.13,.08,.28,10),graphite,0,-.29,0);
+ body(new THREE.CylinderGeometry(.052,.06,.15,8),amber,0,-.48,0);
+ body(new THREE.BoxGeometry(.08,.14,.48),graphite,-.48,0,0);
+ for(const side of [-1,1])body(new THREE.SphereGeometry(.04,10,8),new THREE.MeshBasicMaterial({color:0xff5e34}),-.525,0,.17*side)
+}
+let curWeather='sichuan_clear', zGridMeta;
+function terrainFor(sc,bm){
+    zGridMeta=sc;
+    for(const group of [terrainGroup,forestGroup,propsGroup])clearGroup(group);
+    const { x_min, x_max, y_min, y_max, nx, ny, z_grid, pad_A, pad_B, plants } = sc;
+    const width = x_max - x_min, depth = y_max - y_min;
+    const cx = 0.5 * (x_min + x_max), cy = 0.5 * (y_min + y_max);
+    // 1) FABDEM Terrain Mesh with Esri z17 true-color texture
+    const geo = new THREE.PlaneGeometry(width, depth, nx - 1, ny - 1);
+    geo.rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position;
+    for (let r = 0; r < ny; r++) {
+      const srcR = (ny - 1) - r; // row0=+Y in PlaneGeometry -> ENU y_max -> image top
+      for (let c = 0; c < nx; c++) {
+        const idx = r * nx + c;
+        pos.setY(idx, z_grid[srcR * nx + c]);
+      }
+    }
+    geo.computeVertexNormals();
+
+    const tex = groundTexture(sc);
+    if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 4;
+    const tMesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.94, metalness: 0.02 }));
+    tMesh.position.set(cx, 0, -cy);
+    terrainGroup.add(tMesh);
+
+    // 2) Seamless 3.2 km Concentric Sichuan Mountain Horizon Skirt
+    const zMed = z_grid.reduce((a, b) => a + b, 0) / Math.max(z_grid.length, 1);
+    const hx = 0.5 * width, hy = 0.5 * depth;
+    const nAng = 320;
+    const radii = [0.995, 1.01, 1.06, 1.18, 1.38, 1.72, 2.25, 2.95, 3.85, 4.95, 6.20, 7.60];
+    const skVerts = [], skCols = [], skIdx = [];
+    for (let ri = 0; ri < radii.length; ri++) {
+      const rs = radii[ri];
+      const b = Math.min(1, Math.max(0, (rs - 1.06) / 2.2));
+      const bs = b * b * (3 - 2 * b);
+      const lift = 14.0 * Math.pow(Math.max(0, rs - 1.45), 1.06);
+      for (let ai = 0; ai < nAng; ai++) {
+        const ang = (2 * Math.PI * ai) / nAng;
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        const m = Math.max(Math.abs(ca) / hx, Math.abs(sa) / hy, 1e-6);
+        const bx = cx + ca / m, by = cy + sa / m;
+        const px = cx + (bx - cx) * rs, py = cy + (by - cy) * rs;
+        const ze = sampleZ(bx, by);
+        const zf = zMed + lift + fbmRidge(px, py) + 24*Math.cos(px*.022)*Math.sin(py*.019);
+        const pz = ri <= 1 ? (ze - (ri === 0 ? 0.45 : 0.14)) : ((1 - bs) * (ze - 0.14) + bs * zf);
+        skVerts.push(px, pz, -py);
+        const nCol = 0.5 + 0.5 * Math.sin(0.015 * px + 0.012 * py) * Math.cos(0.009 * px - 0.017 * py);
+        skCols.push(0.025 + 0.06*nCol, 0.085 + 0.12*nCol, 0.055 + 0.05*nCol);
+      }
+    }
+    for (let ri = 0; ri < radii.length - 1; ri++) {
+      for (let ai = 0; ai < nAng; ai++) {
+        const a2 = (ai + 1) % nAng;
+        const i00 = ri * nAng + ai, i01 = ri * nAng + a2;
+        const i10 = (ri + 1) * nAng + ai, i11 = (ri + 1) * nAng + a2;
+        skIdx.push(i00, i01, i11, i00, i11, i10);
+      }
+    }
+    const skGeo = new THREE.BufferGeometry();
+    skGeo.setAttribute("position", new THREE.Float32BufferAttribute(skVerts, 3));
+    skGeo.setAttribute("color", new THREE.Float32BufferAttribute(skCols, 3));
+    skGeo.setIndex(skIdx);
+    skGeo.computeVertexNormals();
+    const skMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0.0, side: THREE.DoubleSide });
+    terrainGroup.add(new THREE.Mesh(skGeo, skMat));
+
+    // 3) Real Blender Mao-Bamboo Clumps (THREE.InstancedMesh)
+    const vars = (bm && bm.variants && bm.variants.length) ? bm.variants : null;
+    if (vars && Array.isArray(plants) && plants.length > 0) {
+      const buckets = vars.map(()=>[]);
+      plants.forEach((p, idx) => buckets[(p[5] ?? idx) % vars.length].push(p));
+      const dummy = new THREE.Object3D();
+      const col = new THREE.Color();
+      buckets.forEach((list, vi) => {
+        if (!list.length) return;
+        const g = makeBambooGeom(vars[vi]);
+        const colors=g.attributes.color;for(let j=0;j<colors.count;j++){const lum=.32+.72*g.attributes.position.getY(j);colors.setXYZ(j,colors.getX(j)*lum,colors.getY(j)*lum,colors.getZ(j)*lum)}
+        const mat = new THREE.MeshLambertMaterial({map:bambooFoliage(g),alphaTest:.29, vertexColors:true, side:THREE.DoubleSide});
+        const im = new THREE.InstancedMesh(g, mat, list.length);
+        list.forEach((p, i) => {
+          const [px, py, pz, ph, pr] = p;
+          dummy.position.set(px, pz, -py);
+          dummy.rotation.set(((i * 17) % 10 - 5) * 0.012, (i * 2.39996) % (Math.PI * 2), ((i * 29) % 10 - 5) * 0.012);
+          dummy.scale.set(pr * 0.95, ph, pr * 0.95);
+          dummy.updateMatrix();
+          im.setMatrixAt(i, dummy.matrix);
+          const shade = 0.24 + ((i * 19) % 100) / 300;
+          col.setRGB(shade * .73, shade * (0.93 + ((i * 7) % 10) * 0.008), shade * .84);
+          if (im.setColorAt) im.setColorAt(i, col);
+        });
+        im.instanceMatrix.needsUpdate = true;
+        if (im.instanceColor) im.instanceColor.needsUpdate = true;
+        forestGroup.add(im);
+      });
+    }
+
+
+    const tarp = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.08, 3.0), new THREE.MeshStandardMaterial({ color: 0x264166, roughness: 0.72 }));
+    tarp.position.set(pad_A[0], sampleZ(pad_A[0], pad_A[1]) + 0.08, -pad_A[1]);
+    propsGroup.add(tarp);
+
+    const pG = new THREE.MeshStandardMaterial({ color: 0x526425, roughness: 0.65 });
+    const pT = new THREE.MeshStandardMaterial({ color: 0x7a683a, roughness: 0.70 });
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 6 - row; col++) {
+        const px = pad_A[0] + 6.5, py = pad_A[1] - 1.2 + (col - (5 - row) * 0.5) * 0.20;
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.075, 5.8, 6), (row + col) % 2 ? pG : pT);
+        pole.rotation.z = Math.PI / 2;
+        pole.position.set(px, sampleZ(px, py) + 0.14 + row * 0.16, -py);
+        propsGroup.add(pole);
+      }
+    }
+
+
+    // 5) Authentic Pad B felled-bamboo clearing
+    for (let i = 0; i < 34; i++) {
+      const ang = (i * 1.17) % Math.PI;
+      const fx = pad_B[0] + Math.sin(i * 3.1) * 4.2;
+      const fy = pad_B[1] + Math.cos(i * 2.3) * 4.2;
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.055, 3.0 + (i % 4) * 0.7, 5), i % 2 ? pG : pT);
+      pole.rotation.z = Math.PI / 2;
+      pole.rotation.y = ang;
+      pole.position.set(fx, sampleZ(fx, fy) + 0.09 + (i % 3) * 0.04, -fy);
+      propsGroup.add(pole);
+    }
+
+
+}
+  function positionCam(cam, mode, uavPos, yawDeg, loaded) {
+    const rad = yawDeg * Math.PI / 180;
+    const fx = Math.cos(rad), fz = -Math.sin(rad);
+    if (mode === "forward") {
+      const pitchDeg = loaded ? -26 : -21;
+      const pr = pitchDeg * Math.PI / 180;
+      cam.up.set(0, 1, 0);
+      cam.position.set(uavPos.x + fx * 0.92, uavPos.y - 0.34, uavPos.z + fz * 0.92);
+      cam.lookAt(cam.position.x + fx * Math.cos(pr) * 40, cam.position.y + Math.sin(pr) * 40, cam.position.z + fz * Math.cos(pr) * 40);
+    } else if (mode === "nadir") {
+      cam.position.set(uavPos.x + fx * 0.34, uavPos.y - 0.38, uavPos.z + fz * 0.34);
+      cam.up.set(fx, 0, fz);
+      cam.lookAt(cam.position.x, cam.position.y - 30, cam.position.z);
+    } else {
+      cam.up.set(0, 1, 0);
+      cam.position.set(uavPos.x - fx * 9.5, uavPos.y + 4.6, uavPos.z - fz * 9.5);
+      cam.lookAt(uavPos.x + fx * 4.0, uavPos.y - 1.1, uavPos.z + fz * 4.0);
+    }
+  }
+
+
+
+// Drape the same road polygons and history used by the planner onto the actual terrain mesh.
+function groundTexture(sc){
+ const canvas=document.createElement('canvas'),g=canvas.getContext('2d');
+ canvas.width=2048;canvas.height=Math.round(2048*(sc.y_max-sc.y_min)/(sc.x_max-sc.x_min));
+ g.fillStyle='#496445';g.fillRect(0,0,canvas.width,canvas.height);
+ if(texture)g.drawImage(texture,0,0,canvas.width,canvas.height);
+ // Low-amplitude ground grain avoids magnifying a flat satellite texel near a pad.
+ const noise=g.getImageData(0,0,canvas.width,canvas.height);
+ let seed=913;
+ for(let i=0;i<noise.data.length;i+=4){
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  const delta=((seed>>>24)-128)*.072;
+  for(let j=0;j<3;j++)noise.data[i+j]+=delta
+ }
+ g.putImageData(noise,0,0);
+ const s=canvas.width/(sc.x_max-sc.x_min);
+ g.setTransform(s,0,0,-s,-sc.x_min*s,sc.y_max*s);
+ for(const [x,y,z,h,r] of sc.plants){
+  g.beginPath();g.ellipse(x-h*.24,y+h*.19,r*.48,r*.31,-.65,0,Math.PI*2);
+  g.fillStyle='#0612044a';g.fill()
+ }
+ if($('roads').checked)for(const road of sc.roads_local){
+  g.beginPath();road.points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));
+  g.fillStyle=road.class==2?'#dbd2bcdf':'#c6955cc9';g.strokeStyle=road.class==2?'#ffe181':'#ebad6b';g.lineWidth=.68;g.fill();g.stroke()
+ }
+ function ring(x,y,r,col,lw){g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.lineWidth=lw;g.strokeStyle=col;g.stroke()}
+ if($('yards').checked)sc.hist_yards.forEach(p=>ring(p.x,p.y,6,'#d8a4fa',1));
+ for(const [i,[x,y]] of [sc.pad_A,sc.pad_B].entries()){
+  ring(x,y,8,'#fff',2);ring(x,y,8,i?'#ffbe20':'#17e9b1',1.45)
+ }
+ return new THREE.CanvasTexture(canvas)
+}
+let previousTrip=null,usedManual=false,loadedPeak=null;
+let smoothUav,ws,meta,frame,last,at,paused=false,manual=false,ended=false,run=0,open=false,ready=false,loopID,dirty=true,drag3,angle,elevation,radius,yaw=0,keys={},watchdog,received,stats=false,showing,renderMs=0;
+const phases={ARMING:'准备起飞',TAKEOFF_A:'从 A 起飞',CRUISE_TO_B:'空钩飞往 B',DESCEND_HOOK_B:'在 B 下降挂竹',LIFT_OFF_B:'吊起竹子',CLIMB_CRUISE_TO_A:'运竹返回 A',SETTLE_RELEASE_A:'在 A 稳定卸竹',LAND_A:'返回起降坪',RECLIMB_A:'准备下一趟',SWAP_BATTERY:'换电'};
+const gl=$('glCanvas');
+function resizeFlight(){
+ if(!renderer||!open)return;
+ const w=$('play').clientWidth,h=$('play').clientHeight;
+ if(!h||!w)return;
+ renderer.setSize(w,h,false);
+ mainCam.aspect=w/h;mainCam.updateProjectionMatrix();dirty=true
+}
+new ResizeObserver(resizeFlight).observe($('play'));
+function refreshGround(){
+ const terrain=terrainGroup?.children[0];if(!terrain)return;
+ const map=groundTexture(prep.scene3d);
+ if(THREE.sRGBEncoding)map.encoding=THREE.sRGBEncoding;
+ map.anisotropy=4;
+ terrain.material.map?.dispose();terrain.material.map=map;
+ showing=[prep.scene_token,$('roads').checked,$('yards').checked,!!texture].join('/');
+ dirty=true
+}
+function orbit(){
+ const [a,b]=[prep.pad_A,prep.pad_B],middle=enuTo3(...a).lerp(enuTo3(...b),.5);
+ middle.y+=8;
+ const r=radius*Math.cos(elevation);
+ mainCam.up.set(0,1,0);mainCam.position.set(middle.x+r*Math.cos(angle),middle.y+radius*Math.sin(elevation),middle.z+r*Math.sin(angle));mainCam.lookAt(middle)
+}
+function drawMarkers(){
+ const w=gl.clientWidth,h=gl.clientHeight;
+ [prep.pad_A,prep.pad_B].forEach(([x,y,z],i)=>{
+ const p=enuTo3(x,y,z+3).project(mainCam),el=$('pins').children[i];
+ const u=(p.x+1)*w/2,v=(1-p.y)*h/2;
+ el.hidden=(frame&&value('cam')==='chase'&&Math.abs(u-w/2)<130&&Math.abs(v-h*.55)<88)||(!!frame&&value("cam")!=="orbit"&&(v<(w<820?212:178)||v>h-(manual?250:120)))||p.z>1||p.z< -1||u<0||u>w||v<0||v>h;
+ if(!el.hidden){el.style.left=clamp(u,48,w-48)+'px';el.style.top=clamp(v,84,h-60)+'px'}
+ })
+}
+function draw(now){
+ if(!open||!ready)return;
+ loopID=requestAnimationFrame(draw);
+ if(!dirty&&(!frame||paused||ended||now-at>180))return;
+ if(!dirty&&now-renderMs<16)return;
+ dirty=false;renderMs=now;
+ const mode=value('cam'),f=frame,view=mode==='orbit'||!f;
+ const blend=f?clamp((now-at)/Math.max(15,50/+value('speed')),0,1):1;
+ const lerp=(a,b)=>a+(b-a)*blend;
+ const pos=(v,w)=>enuTo3(...v).lerp(enuTo3(...w),blend);
+ const quat=q=>new THREE.Quaternion(q[1],q[3],-q[2],q[0]).normalize();
+ droneGroup.visible=view||mode==='chase';fpvArmsGroup.visible=false;
+ cableLine.visible=hookMesh.visible=bundleGroup.visible=!!f;
+ if(f){
+  smoothUav.copy(pos(last.uav_xyz,f.uav_xyz));
+  droneGroup.position.copy(smoothUav);
+  droneGroup.quaternion.copy(quat(last.uav_quat)).slerp(quat(f.uav_quat),blend);
+  rotorDiscs.forEach((r,i)=>r.rotation.y=now*(i%2?.032:-.032));
+  const count=Math.min(10,f.cable_pts.length,last.cable_pts.length);
+  for(let i=0;i<count;i++){const p=pos(last.cable_pts[i],f.cable_pts[i]);cableGeo.attributes.position.setXYZ(i,p.x,p.y,p.z)}
+  cableGeo.setDrawRange(0,count);cableGeo.attributes.position.needsUpdate=true;
+  hookMesh.position.copy(pos(last.hook_xyz,f.hook_xyz));bundleGroup.position.copy(pos(last.bundle_xyz,f.bundle_xyz));
+  bundleGroup.quaternion.copy(quat(last.bundle_quat)).slerp(quat(f.bundle_quat),blend);
+  let heading=last.yaw_deg+lerp(0,(f.yaw_deg-last.yaw_deg+540)%360-180);
+  if(!view){
+   positionCam(mainCam,mode,smoothUav,heading,f.is_loaded);
+   if(mode==='chase'){
+    const p=mainCam.position,ground=sampleZ(p.x,-p.z);
+    if(p.y<ground+3){p.y=ground+3;mainCam.lookAt(smoothUav)}
+   }
+  }
+ }else droneGroup.position.copy(enuTo3(...prep.pad_A)).y+=1.2;
+ if(view)orbit();
+ renderer.render(scene,mainCam);drawMarkers()
+}
+function line(title,sub=''){
+ $('mission').textContent=title;if(sub){const s=document.createElement('small');s.textContent=sub;$('mission').append(s)}
+}
+function controls(){
+ const flying=!!frame&&!ended;
+ for(const id of ['pause','restart','dataBtn','cam'])show(id,flying);
+ show('progress',flying&&!manual);show('readings',flying);show('labStats',flying&&stats);press('dataBtn',stats);
+ show('manual',ready&&!ended&&(!manual||!flying));show('auto',ready&&!ended&&(!flying||manual));
+ $('manual').textContent=flying?'自己接手':'自己飞';$('auto').textContent=flying?'交给自动飞':'▶ 自动飞一趟';
+ show('speed',flying&&!manual);show('sticks',flying&&manual&&!paused);show('hook',flying&&manual);
+ for(const id of ['closer','farther'])show(id,ready&&!ended&&(!flying||value('cam')==='orbit'));
+ $('pause').textContent=paused?'继续':'暂停';
+ show('mission',!ended);show('result',ended);show('flightBottom',!ended&&ready&&(!ws||!!frame))
+}
+function updateInfo(){
+ if(!frame||ended)return;
+ const f=frame,dist=f.is_loaded?f.dist_a:f.dist_b,can=f.is_loaded?f.can_drop:f.can_hook;
+ const heading=Math.atan2((f.is_loaded?prep.pad_A:prep.pad_B)[1]-f.uav_xyz[1],(f.is_loaded?prep.pad_A:prep.pad_B)[0]-f.uav_xyz[0])*180/Math.PI;
+ const delta=(heading-f.yaw_deg+540)%360-180;
+ const action=f.is_loaded?'卸竹':'挂竹';
+ $('hook').textContent=action;$('hook').disabled=!can||paused;press('hook',can);
+ const target=f.is_loaded?'A 起降坪':'B 装竹点';
+ const cue=can?'已到'+target+'，点「'+action+'」':dist<20?'向下降低高度，等「'+action+'」亮起':(Math.abs(delta)>10?(delta>0?'向左转':'向右转')+Math.round(Math.abs(delta))+'°':'向前飞')+' · 距 '+target+' '+num(dist,0)+' 米';
+ const phaseIdx=f.phase==='SETTLE_RELEASE_A'?3:f.is_loaded?2:f.phase==='DESCEND_HOOK_B'?1:0;
+ $('progress').innerHTML=['① 去程','② 挂竹','③ 返程','④ 卸竹'].map((step,i)=>i===phaseIdx?'<b>'+step+'</b>':step).join(' · ');
+ const status=manual?cue:(phases[f.phase]||'自动演示')+' · '+num(f.t,0)+' 秒';
+ const help=manual?(innerWidth>820?'WASD 移动 · Q/E 转向 · 空格升 / Z 降 · H 挂卸':'按住方向键移动，松开减速'):'自动演示 · '+(f.is_loaded?'载重 '+f.payload_kg+' 公斤':'空钩')+' · '+(meta.policy_available&&value('policy')==='rl_v22'?'AeroLift':'V5');
+ line(paused?'已暂停 · 点继续恢复':status,paused?status:help);
+ const v=f.uav_vel||[0,0,0];
+ const data=[['机身离地',num(f.aircraft_agl_m)+' m'],['林冠间距',num(f.canopy_clr_m)+' m'],['航速',num(Math.hypot(v[0],v[1]))+' m/s'],['摆角',num(f.swing_deg)+'°'],['余电',num(f.soc_pct,0)+'%']];
+ $('readings').innerHTML=data.map(([k,v])=>'<span><small>'+k+'</small>'+v+'</span>').join('');
+ if(stats)$('labStats').innerHTML='MuJoCo · '+meta.physics_hz+' Hz<br>升降 '+num(v[2])+' m/s · 功率 '+num(f.power_kw)+' kW<br>'+ (f.radar_locked?'模拟雷达':'高程回退')+' '+meters(f.radar_obs_m)+'<br>'+(meta.cop30?'COP30 离地 '+meters(f.cop30_agl_m):'无 COP30')+'<br>拉力 '+num(f.tension_N,0)+' N · '+num(f.energy_wh,0)+' Wh<br>模拟收益 '+num(f.profit_yuan)+' 元<br>林冠间距随阶段取机身、钩或竹捆'
+}
+function send(cmd,args={}){if(ws?.readyState===1)ws.send(JSON.stringify({cmd,...args}))}
+function disconnect(){
+ clearInterval(watchdog);keys={};send('stop');const socket=ws;ws=null;if(socket)socket.close()
+}
+function finish(reason,success=false){
+ disconnect();ended=true;controls();
+ $('finish').textContent=success?'竹子已运回 A':'本次模拟已停止';
+ $('outcome').textContent=reason;
+ if(frame){const f=frame;$('outcome').append(document.createElement('br'),'用时 '+num(f.t)+' 秒 · 耗电 '+num(f.energy_wh,0)+' Wh',document.createElement('br'),'全程最大摆角 '+num(f.max_swing_session)+'°',document.createElement('br'),(loadedPeak==null?'尚未挂竹':'带载最大摆角 '+num(loadedPeak)+'°')+' · 途中林冠接触 '+f.canopy_brush_cnt+' 次',document.createElement('br'),'模拟收益 '+num(f.profit_yuan)+' 元')}
+ if(frame&&frame.energy_wh>0&&frame.soc_pct!=null){
+ const a=document.createElement('div');a.id='health83';
+ const cap=document.createElement('select');cap.setAttribute('aria-label','课堂可用容量假设');
+ for(const n of [100,95,90,85,80])cap.add(new Option(n+'%',n));
+ const v=document.createElement('b'),small=document.createElement('small');
+ const update=()=>v.textContent='估计余电 '+num(window.remaining83(frame.soc_pct,frame.initial83,+cap.value/100),1)+'%';
+ cap.onchange=update;small.textContent='同样航迹下的容量假设，不代表实际电池健康度。';
+ a.append('可用容量',cap,v,small);$('outcome').append(a);update()
+ }
+ if(success&&frame){
+ const f=frame,trip={points:[...prep.pad_A,...prep.pad_B],site:rec.site_id,meters:prep.distance_m,kg:+value('kg'),airframe:value('model'),strategy:usedManual?'含手动':meta.policy_available&&value('policy')==='rl_v22'?'AeroLift':'V5',wind:+value('wind'),energy:f.energy_wh,swing:f.max_swing_session,time:f.t,anti:$('anti').checked};
+ const describe=x=>x.airframe+' · '+x.kg+' 公斤 · '+x.strategy+' · 风速 '+x.wind+' 米/秒 · '+(x.anti?'开消摆':'关消摆');
+ const text='本趟 '+describe(trip);
+ $('outcome').append(document.createElement('br'),text);
+ if(previousTrip&&previousTrip.site===trip.site&&teacher){
+ const diff=(k,d,u)=>{const v=trip[k]-previousTrip[k];return (v>0?'+':'')+num(v,d)+u};
+ $('outcome').append(document.createElement('br'),'比上趟，单程 '+diff('meters',1,' 米')+'，耗电 '+diff('energy',1,' Wh')+'，最大摆角 '+diff('swing',1,'°')+'。'+(describe(trip)!==describe(previousTrip)?'本次设置与上趟不同。':trip.points.some((v,j)=>Math.abs(v-previousTrip.points[j])>.05)?'两次挂卸位置有变化。':'相同设置下重复模拟。'))
+ }
+ previousTrip=trip;
+ $('record').textContent='上次记录 · '+describe(trip)+'。单程 '+meters(trip.meters)+'，耗电 '+num(trip.energy)+' Wh，最大摆角 '+num(trip.swing)+'°。';
+ show('record',teacher)
+ }
+ show('redo',ready)
+}
+function fly(byHand){
+ if(!ready)return;
+ disconnect();loadedPeak=null;frame=last=meta=null;paused=ended=false;usedManual=manual=byHand;dirty=true;
+ $('cam').value='chase';if(manual)$('speed').value='1';
+ controls();line('正在连接模拟器…');
+ show('flightBottom',false);const sock=ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+apiUrl('/ws/sim'));
+ received=performance.now();
+ const fail=msg=>{if(ws===sock)finish(msg)};
+ watchdog=setInterval(()=>{if(!paused&&performance.now()-received>18000)fail('连接超时，请重试。')},1500);
+ sock.onopen=()=>{
+ if(sock!==ws)return;
+ send('start',{site_id:rec.site_id,scene_token:prep.scene_token,control_mode:manual?'manual':value('policy'),airframe:value('model'),wind_ms:+value('wind'),payload_kg:+value('kg'),anti_swing:$('anti').checked,practice:true});
+ send('update_params',{sim_speed:+value('speed')})
+ };
+ sock.onerror=sock.onclose=()=>fail('与模拟器的连接已断开。');
+ sock.onmessage=e=>{
+ if(ws!==sock)return;
+ received=performance.now();const d=JSON.parse(e.data);
+ if(d.type==='status'){
+ if(d.state==='error')fail('启动失败，请换方案或重试。');
+ if(d.state==='finished')finish(d.laps?'本趟已卸货。':'未收到卸货完成记录。',!!d.laps);
+ if(d.state==='loading')line('正在载入地形与吊绳模型…');return
+ }
+ if(d.type==='session_meta'){
+ if(d.scene_token!==prep.scene_token||d.site_id!==rec.site_id||['pad_A','pad_B'].some(k=>Math.hypot(d[k][0]-prep[k][0],d[k][1]-prep[k][1])>.05))return fail('起降点与预览不一致，已停止。');
+ meta=d;yaw=d.heading_ab_deg;return
+ }
+ if(d.type!=='frame'||!meta)return;
+ const first=!frame;d.initial83=first?d.soc_pct:frame.initial83;last=frame||d;frame=d;at=performance.now();dirty=true;
+ if(d.is_loaded)loadedPeak=Math.max(loadedPeak||0,d.swing_deg);
+ if(first)controls();
+ if(d.laps>=1){finish('已完成挂竹、返程和卸竹。',true);return}
+ if(!paused||first)updateInfo()
+ }
+}
+function togglePause(){
+ if(!frame||ended)return;
+ keys={};paused=!paused;if(manual)send('manual_input',{vx:0,vy:0,vz:0,yaw_deg:yaw});
+ send(paused?'pause':'resume');received=performance.now();controls();updateInfo();dirty=true
+}
+function handoff(byHand){
+ if(!frame)return fly(byHand);
+ manual=byHand;if(byHand)usedManual=true;keys={};yaw=frame.yaw_deg;
+ if(manual){$('speed').value='1';send('update_params',{sim_speed:1});send('manual_input',{vx:0,vy:0,vz:0,yaw_deg:yaw})}
+ send('set_mode',{mode:manual?'manual':value('policy')});controls();updateInfo()
+}
+async function enter(start){
+ syncVisibleCard();if(!choice||open||$('demo').disabled)return;
+ const serial=++run;open=true;ready=ended=paused=false;frame=last=null;stats=false;
+ document.body.style.overflow='hidden';$('desk').inert=true;document.querySelector('header').inert=true;
+ show('play',true);$('cam').value='orbit';$('speed').value='1';show('pins',false);gl.style.visibility="hidden";controls();line('正在准备三维场景…');
+ try{
+ const [d,bm]=await Promise.all([prepare(),loadThreeScript().then(ensureBambooMeshes)]);
+ if(serial!==run)return;if(!d){leave();notify('选点发生变化，请重新预览');return}
+ if(!renderer)initThree();resizeFlight();applyWeather(value('light'));
+ if(!bm.variants?.length)notify('竹林模型不可用，当前仅显示地形。');
+ const layerKey=[d.scene_token,$('roads').checked,$('yards').checked,!!texture].join('/');
+ if(showing!==layerKey){terrainFor(d.scene3d,bm);showing=layerKey}
+ function syncOrbitFog(){
+  if(!scene||!scene.fog)return;
+  const w=WEATHERS[curWeather]||WEATHERS.sichuan_clear;
+  scene.fog.density=(!frame||value('cam')==='orbit')?Math.min(w.fogD,0.22/Math.max(400,radius||400)):w.fogD;
+ }
+ const a=d.pad_A,b=d.pad_B;
+ angle=Math.atan2(b[0]-a[0],b[1]-a[1]);elevation=.66;
+ radius=Math.max(65,Math.hypot(d.distance_m,d.dz_m)*Math.max(.99,1.24/mainCam.aspect));
+ if(mainCam.aspect<.85){angle+=.88;elevation=.98;radius=Math.min(1800,radius*.74)}
+ syncOrbitFog();
+ gl.style.visibility="visible";ready=true;dirty=true;show('pins',true);controls();
+ line('A 起降坪 ⇄ B 装竹点 · '+meters(d.distance_m),'拖动画面转动视角 · 场景已模拟清场');
+ draw(performance.now());if(start)fly(false)
+ }catch(e){if(serial===run){finish(e.sceneFailure?'无法载入所选场景，请返回地图重试或换一组点。':'三维显示未能启动，请检查网络和浏览器的 WebGL 支持。可继续使用二维选址。')}}
+}
+function leave(){
+ run++;open=ready=false;disconnect();cancelAnimationFrame(loopID);frame=last=null;drag3=null;show('play',false);
+ $('desk').inert=false;document.querySelector('header').inert=false;document.body.style.overflow='';$('preview').focus({preventScroll:true})
+}
+$('preview').onclick=()=>enter(false);$('demo').onclick=()=>enter(true);
+$('back').onclick=$('compare').onclick=leave;
+$('restart').onclick=$('redo').onclick=()=>fly(manual);
+$('pause').onclick=togglePause;$('manual').onclick=()=>handoff(true);$('auto').onclick=()=>handoff(false);
+$('dataBtn').onclick=()=>{stats=!stats;controls();updateInfo()};
+$('speed').onchange=()=>send('update_params',{sim_speed:+value('speed')});
+$('hook').onclick=()=>send('toggle_hook');
+$('cam').onchange=()=>{if(scene&&scene.fog){const w=WEATHERS[curWeather]||WEATHERS.sichuan_clear;scene.fog.density=(!frame||value('cam')==='orbit')?Math.min(w.fogD,0.22/Math.max(400,radius||400)):w.fogD}dirty=true;controls()};
+function zoom3(f){radius=clamp(radius*f,28,2200);if(scene&&scene.fog&&(!frame||value('cam')==='orbit')){const w=WEATHERS[curWeather]||WEATHERS.sichuan_clear;scene.fog.density=Math.min(w.fogD,0.22/Math.max(400,radius))}dirty=true}
+$('closer').onclick=()=>zoom3(.8);$('farther').onclick=()=>zoom3(1.25);
+gl.onpointerdown=e=>{gl.setPointerCapture(e.pointerId);drag3=[e.clientX,e.clientY]};
+gl.onpointermove=e=>{
+ if(!drag3)return;
+ const dx=e.clientX-drag3[0],dy=e.clientY-drag3[1];drag3=[e.clientX,e.clientY];
+ if(value('cam')==='orbit'){angle+=dx*.007;elevation=clamp(elevation+dy*.006,.15,1.48);dirty=true}
+ else if(manual&&!paused)yaw-=dx*.28
+};
+gl.onlostpointercapture=()=>drag3=null;
+gl.onwheel=e=>{if(value('cam')==='orbit')zoom3(e.deltaY>0?1.12:.88)};
+for(const b of document.querySelectorAll('[data-k]')){
+ b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[b.dataset.k]=true;b.setAttribute('aria-pressed','true')};
+ b.onlostpointercapture=()=>{keys[b.dataset.k]=false;b.setAttribute('aria-pressed','false')};
+ b.oncontextmenu=e=>e.preventDefault()
+}
+window.addEventListener('keydown',e=>{
+ if($('lesson').open)return;
+ if(!open){if(e.code==='Escape')setPick('');return}
+ if(e.code==='Escape')return leave();
+ if(!manual||paused||ended||!frame||e.target.tagName==='SELECT')return;
+ if(e.code==='Space')e.preventDefault();
+ if(e.code==='KeyH'&&!e.repeat)$('hook').click();
+ keys[e.code]=true
+});
+window.addEventListener('keyup',e=>keys[e.code]=false);
+window.addEventListener('blur',()=>{keys={};if(manual&&frame&&!paused&&!ended)togglePause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&frame&&!paused&&!ended)togglePause()});
+setInterval(()=>{
+ if(!ws||!manual||!frame||paused||ended)return;
+ const key=k=>keys[k]?1:0;
+ const gp=Array.from(navigator.getGamepads?.()||[]).find(Boolean);
+ const axis=i=>Math.abs(gp?.axes[i]||0)>.13?gp.axes[i]:0;
+ const f=key('KeyW')-key('KeyS')-axis(3),r=key('KeyD')-key('KeyA')+axis(2);
+ yaw=(yaw+2.4*(key('KeyQ')-key('KeyE')-axis(0))+360)%360;
+ const rad=yaw*Math.PI/180,v=8/Math.max(1,Math.hypot(f,r));
+ send('manual_input',{vx:v*(f*Math.cos(rad)+r*Math.sin(rad)),vy:v*(f*Math.sin(rad)-r*Math.cos(rad)),vz:3.6*clamp(key('Space')-key('KeyZ')-axis(1),-1,1),yaw_deg:yaw})
+},50);
+
+(function(){
+const dialog=$('lesson'),canvas=$('graph83'),seek=$('seek83');
+const common84={video:'多帧学习',still:'单帧学习',meter:'仪表学习',bend:'固定改线'};
+const lateNames={keep:'沿原线',full_video:'半程恢复原速',p12:'半程减速',bend:'改线 +1.5 米',p14:'改线 −1.5 米',budget:'进场限速',latest:'最近路线',video:'旧版多帧',still:'旧版单帧',meter:'旧版仪表'};
+const newNames={video:'学习策略 · 持续提速',p10:'半程恢复原速',p12:'半程减速',p13:'改线 +1.5 米',p14:'改线 −1.5 米'}; const earlyNames={...common84,fast:'固定加速',height:'按高度选',tuned:'调优规则'};
+let names=earlyNames,ref84='keep',label84='沿原线',dataset84;
+const moves=['跟随原线','提速 1 米/秒','减速 1 米/秒','横移 +1.5 米并抬高 2 米','横移 −1.5 米并抬高 2 米'];
+const phase=['准备','起飞','爬升','空钩飞往 B','对准挂钩','起吊','重载返回 A','卸货','落地','换电','收尾'];
+let jobs=[],task,runs,limit,t=0,raf=0,stamp=0;
+const cols=['#ffd176','#75e7bb'],units=['米/秒','米','米','%'];
+const name=()=>names[value('method83')];
+const fmt=(v,d=1)=>Number(v).toFixed(d);
+function capacity(s,start,f){
+ const units=q=>Math.max(0,q-55)*20.4+Math.min(55,q)*18;
+ const remaining=units(start)-(units(start)-units(s))/f;
+ return Math.max(0,remaining<=990?remaining/18:55+(remaining-990)/20.4)
+}
+window.remaining83=capacity;
+function nAt(r,t){let j=0;while(j+1<r.path.length&&r.path[j+1][0]<=t)j++;return j}
+function getValue(v,index){
+ return index===3?capacity(v[4],task.start,+value('capacity83')):v[index+1]
+}
+function sample(r,at,index){
+ const i=nAt(r,at),a=r.path[i],b=r.path[i+1]||a;
+ return getValue(a,index)+(getValue(b,index)-getValue(a,index))*clamp((at-a[0])/Math.max(.001,b[0]-a[0]),0,1)
+}
+function drawLab(){
+ if(!runs||!dialog.open)return;
+ const context=canvas.getContext('2d'),w=canvas.clientWidth,h=canvas.clientHeight,pix=Math.min(devicePixelRatio,2);
+ const width=Math.round(w*pix),height=Math.round(h*pix);
+ if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
+ const g=context;g.setTransform(pix,0,0,pix,0,0);g.clearRect(0,0,w,h);
+ const j=$('axis83').selectedIndex;
+ const all=runs.flatMap(r=>r.path.map(v=>getValue(v,j)));
+ let lo=Math.floor(Math.min(...all)),hi=Math.ceil(Math.max(...all));
+ if(hi-lo<3){hi+=2;lo-=1}
+ const l=40,r=w-15,b=h-27,top=16;
+ const x=a=>l+(r-l)*a/limit,y=q=>b-(q-lo)/(hi-lo)*(b-top);
+ g.font='12px system-ui';g.lineWidth=1;g.textBaseline='middle';
+ for(let k=0;k<=4;k++){
+  let py=top+(b-top)*k/4;
+  g.fillStyle='#c1d8cf';g.textAlign='right';g.fillText(fmt(hi-(hi-lo)*k/4,hi-lo<10?1:0),l-7,py);
+  g.strokeStyle='#ffffff26';g.beginPath();g.moveTo(l,py);g.lineTo(r,py);g.stroke()
+ }
+ for(let k=0;k<=4;k++){g.textAlign='center';g.fillText(Math.round(limit*k/4)+'s',x(limit*k/4),h-10)}
+ for(let k=0;k<2;k++){
+  const a=runs[k];g.strokeStyle=cols[k];g.lineWidth=k?2.3:3;g.setLineDash(k?[]:[5,4]);g.beginPath();
+  a.path.forEach((v,n)=>g[n?'lineTo':'moveTo'](x(v[0]),y(getValue(v,j))));
+  g.stroke();g.setLineDash([])
+ }
+ const px=x(t);g.lineWidth=1;g.strokeStyle='#ffffffad';g.beginPath();g.moveTo(px,top-5);g.lineTo(px,b);g.stroke();
+ const values=runs.map(q=>sample(q,t,j));
+ runs.forEach((q,k)=>{if(t>q.time+.01)return;g.fillStyle=cols[k];g.beginPath();g.arc(px,y(values[k]),k?4:7,0,Math.PI*2);g.fill()});
+ const a=runs[1],stage=t>=a.time?(a.ok?'已返场':'已中止'):phase[a.path[nAt(a,t)][5]]||'飞行中';
+ $('current83').textContent=name()+' · '+stage;
+ $('signal83').textContent=label84+' '+fmt(values[0])+'　对照 '+fmt(values[1])+' '+units[j];
+ $('stamp83').textContent=fmt(t)+' 秒';seek.value=t;
+}
+function stop(){cancelAnimationFrame(raf);raf=0;$('go83').textContent='▶ 播放'}
+function tick(now){t=Math.min(limit,t+Math.min(.2,(now-stamp)/1000)*+value('rate83'));stamp=now;drawLab();if(t>=limit)stop();else raf=requestAnimationFrame(tick)}
+function jump(at){stop();t=clamp(at,0,limit);drawLab()}
+function renderPair(reset=true){
+ stop();task=jobs[+value('job83')];const key=value('method83');
+ runs=[task[ref84],task[key]];const [a,b]=runs;
+ limit=Math.max(a.time,b.time);seek.max=limit;
+ const c=$('choices83');c.replaceChildren();
+ b.d.forEach(([at,m],k)=>{const button=document.createElement('button');button.textContent=(k?'55%':'10%')+' · '+(key==='latest'?'跟随最近路线':key==='budget'&&k?'进场自动限速':k&&m===1&&b.d[0][1]===1?'维持提速':k&&m===0&&b.d[0][1]===1?'恢复原速':moves[m]);button.onclick=()=>jump(at);c.append(button)});
+ $('pair83').replaceChildren(...runs.map((q,k)=>{
+ const tr=document.createElement('tr');
+ for(let s of [k?name():label84,q.ok?fmt(q.time)+' 秒':'未送达',q.ok?fmt(q.wh)+' Wh':'—',q.ok?fmt(capacity(q.end,task.start,+value('capacity83')))+'%':'—']){
+ const cell=document.createElement('td');cell.textContent=s;tr.append(cell)}
+ return tr
+ }));
+ function delta(k,unit){const x=b[k]-a[k];return Math.abs(x)<.05?(unit===' 秒'?'用时相同':'耗电相同'):(x>0?'多用 ':'少用 ')+fmt(Math.abs(x))+unit}
+ $('explain83').textContent=!a.ok||!b.ok?'未完成交付和返场。'+((!a.ok&&a.lost)||(!b.ok&&b.lost)?'挂点没有确认，仿真提前停止。':'请查看中止前的飞行过程。')+'中止前的耗电不计节能。':
+ name()+'比'+label84+delta('time',' 秒')+'，'+delta('wh',' Wh')+'。'+(b.d.length?'点上方的动作可跳到决策时刻。':'');
+ if(ref84==='joint'&&key==='video')$('explain83').textContent+=' 整组 18 单都持续提速，5 单省电，13 单更耗电，平均多耗 4.7 Wh。';
+ if(key==='full_video')$('explain83').textContent+=' 这是 E85 学到的飞法，先提速，后恢复原速。';
+ if(key==='budget')$('explain83').textContent+=(b.cap_at==null?' 本单未触发限速。':' 首次限速在 '+fmt(b.cap_at)+' 秒。');
+ if(ref84==='fast')$('explain83').textContent+=' E86 在 18 单里都持续提速，与固定加速完全相同。';
+ const success=r=>jobs.filter(j=>j[r].ok).length;
+ const paired=jobs.filter(j=>j[ref84].ok&&j[key].ok);
+ const diff=k=>paired.reduce((sum,q)=>sum+q[key][k]-q[ref84][k],0);
+ const sign=x=>(x>=0?'+':'−')+fmt(Math.abs(x));
+ $('summary83').textContent='共 '+jobs.length+' 单，'+label84+'完成 '+success(ref84)+' 单，'+name()+'完成 '+success(key)+' 单。'+(paired.length?'共同完成的 '+paired.length+' 单，合计用时差 '+sign(diff('time'))+' 秒，模拟耗电差 '+sign(diff('wh'))+' Wh。':'两组没有共同完成的任务。');
+ $('cost84').hidden=!(a.ok&&b.ok);
+ if(a.ok&&b.ok){
+ const d=b.cost.map((p,i)=>p-a.cost[i]);
+ const print=v=>Math.abs(v)<.05?'持平':(v<0?'少用 ':'多用 ')+fmt(Math.abs(v))+' Wh';
+ $('parts84').textContent='路上'+print(d[0])+'，卸货'+print(d[1]+d[2]+d[3])+'，落地阶段'+print(d[4])+'。'+(b.timer||a.timer?'本单有一组下降用了至少 11 秒，已等待低载确认。':'');
+ if(ref84==='joint')$('parts84').textContent+=' 落货最重的 0.1 秒，地面平均承受的力是货物自重的 '+fmt(a.force,2)+' 倍（原速）和 '+fmt(b.force,2)+' 倍（对比）。';
+ $('enter84').onclick=()=>jump(b.entry)
+ }
+ jump(reset?(b.d[0]?.[0]||0):t)
+}
+function switch84(late,newer=false){
+ const k=value('method83');
+ names=late?lateNames:earlyNames;jobs=late?dataset84.later:dataset84.jobs;
+ ref84=late?'fast':'keep';label84=late?'E86 学习':'沿原线';
+ if(newer){jobs=dataset84.new93;names=newNames;ref84='joint'}
+ $('new93').setAttribute('aria-pressed',String(newer));
+ $('early84').setAttribute('aria-pressed',String(!late&&!newer));$('late84').setAttribute('aria-pressed',String(late));
+ $('job83').replaceChildren(...jobs.map((j,n)=>new Option('任务 '+String(n+1).padStart(2,'0')+' · '+fmt(j.kg)+' 公斤',n)));
+ $('method83').replaceChildren(...Object.entries(names).map(([k,v])=>new Option(v,k)));
+ $('method83').value=late?'keep':'video';
+ renderPair()
+}
+$('new93').onclick=()=>switch84(false,true);$('early84').onclick=()=>switch84(false);$('late84').onclick=()=>switch84(true);
+async function openLesson(){
+ if(open||dialog.open)return;
+ dialog.showModal();
+ if(jobs.length){drawLab();return}
+ try{
+ const r=await fetch(apiUrl('/static/lab93-2a00ceedbbab.json'),{signal:AbortSignal.timeout(14000)});
+ if(!r.ok)throw Error();
+ const data=await r.json();
+ if(data.version!=='E93'||data.new93?.length!==18||!data.new93.every(q=>['joint',...Object.keys(newNames)].every(k=>q[k]?.path?.length&&q[k].force>0))||data.jobs.length!==16||data.later.length!==18||
+ !data.jobs.every(q=>['keep',...Object.keys(earlyNames)].every(k=>q[k]?.path?.length))||
+ !data.later.every(q=>['fast',...Object.keys(lateNames)].every(k=>q[k]?.path?.length)))throw Error();
+ dataset84=data;show('loading83',false);show('loaded83',true);switch84(false,true)
+ }catch(e){$('loading83').textContent='未能加载试验记录，请关闭后重试。'}
+}
+$('lab83').onclick=()=>{history.replaceState({},'',location.pathname+location.search+'#lab');openLesson()};
+$('dismiss').onclick=()=>dialog.close();
+dialog.onclose=()=>{stop();if(location.hash==='#lab')history.replaceState({},'',location.pathname+location.search);$('lab83').focus({preventScroll:true})};
+$('axis83').onchange=drawLab;
+$('job83').onchange=$('method83').onchange=()=>renderPair();
+$('capacity83').onchange=()=>{ $('axis83').selectedIndex=3;renderPair(false)};
+seek.oninput=()=>jump(+seek.value);
+canvas.onclick=e=>jump((e.clientX-canvas.getBoundingClientRect().left-40)/(canvas.clientWidth-55)*limit);
+$('go83').onclick=()=>{if(raf)return stop();if(t>=limit)t=0;stamp=performance.now();$('go83').textContent='Ⅱ 暂停';raf=requestAnimationFrame(tick)};
+new ResizeObserver(drawLab).observe(canvas);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+window.addEventListener('hashchange',()=>{if(location.hash==='#lab')openLesson();else if(dialog.open)dialog.close()});
+if(location.hash==='#lab')openLesson()
+})();
+
+boot();
+</script>
+</html>

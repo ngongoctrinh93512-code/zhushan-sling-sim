@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff"><title>南平吊运找活 · 无人机吊运</title>
+<link rel="preload" href="/static/np_leaflet.js" as="script"><script>
+ for(const name of ['np_places_v1','np_leads_v2']){
+  const path='/static/'+name+'.json';
+  try{const v=localStorage.getItem('np28.public.3'+path);if(v&&Date.now()-JSON.parse(v).time<43200000)continue}catch{}
+  const a=document.createElement('link');a.rel='preload';a.href=path;a.as='fetch';a.crossOrigin='anonymous';document.head.append(a)
+ }
+ </script><link rel="icon"  href="data:,"><link rel="stylesheet" href="/static/np_leaflet.css">
+<style>*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}body{--green:#036e50;--ink:#132e27;--muted:#546b64;--line:#e2ebe6;--pale:#e9f6ee;--shadow:0 3px 18px #12352d21,0 1px 3px #002d241f;color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;display:flex;flex-direction:column;height:100dvh;background:white}button,input,a{font:inherit;color:inherit}button,a{display:inline-flex;justify-content:center;align-items:center;gap:6px;cursor:pointer;background:white;text-decoration:none;border:none;padding:0 12px;border-radius:12px;min-height:46px;font-weight:600;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:active{background:#dceee4}button:focus-visible,a:focus-visible{outline:3px solid #e3952e}button:disabled{opacity:.6}button svg,a svg{flex-shrink:0}button.primary,.primary{background:var(--green);color:white}.light{background:var(--pale);color:var(--green)}[hidden]{display:none!important}
+header,.brand,.searchbar,nav,.tools,.dhead,.row,.actions,.tags,.section,.line,.legend,.title,.kpis,.subhead{display:flex;align-items:center}header{z-index:4;min-height:76px;gap:clamp(18px,5vw,90px);padding:12px 2%;padding-top:calc(env(safe-area-inset-top) + 12px);box-shadow:0 1px 6px #192d271a}.brand{font-size:22px;font-weight:800;gap:10px;white-space:nowrap;letter-spacing:.5px}.searchbar{gap:10px;flex:1;max-width:630px}.searchbar button{height:48px}#search{flex:1;justify-content:flex-start;border:1px solid #d4dfda;background:#f5f8f6;color:#57716a;font-weight:500;gap:10px;padding-left:17px}#gps{padding:0 21px}nav{gap:7px;margin-left:auto}nav button,nav a{font-weight:500}nav a{color:var(--green);background:var(--pale);margin-left:9px}#saved span:empty{display:none}
+main{position:relative;flex:1;isolation:isolate;overflow:hidden;--left:389px;--pad:24px;--bottom:0px}#map{position:absolute;inset:0;background:#e2ebd8;z-index:0;cursor:crosshair;font-family:inherit}.leaflet-container .leaflet-marker-icon:focus{outline:none}.leaflet-pane canvas{display:block}.tools,.legend,#again,#credit,#panel{position:absolute;z-index:2}.tools{flex-direction:column;gap:12px;right:var(--pad);top:var(--pad)}.tools>*,.legend,#again,#panel{box-shadow:var(--shadow);background:white;border-radius:15px}.tools button{width:52px;height:52px;padding:0}#layers{height:66px;flex-direction:column;gap:1px;font-size:14px}.zoom button{display:flex;background:transparent}.zoom button+button{border-top:1px solid var(--line);border-radius:0}#again{left:calc(50% + var(--left)/2);transform:translateX(-50%);top:var(--pad);color:var(--green);border-radius:32px;white-space:nowrap;padding:0 18px}.legend{bottom:calc(var(--bottom) + 26px);left:var(--pad);gap:6px;border-radius:9px;font-size:14px;font-weight:600;padding:7px 11px;pointer-events:none}.legend i,.swatch{width:14px;height:14px;background:#29dd8f;border:1.5px solid #028451;border-radius:3px;display:inline-block}.road:before{content:'';display:inline-block;width:17px;vertical-align:middle;height:3px;background:#af844e;margin:0 6px 2px 9px}.road{font-weight:500}#credit{bottom:calc(var(--bottom) + 3px);right:6px;font-size:11px;background:#fffe;padding:0 5px;border-radius:4px;pointer-events:none}.leaflet-control-scale{position:absolute!important;bottom:calc(var(--bottom) + 20px);right:20px}.leaflet-control-scale-line{font-weight:600}
+#panel{top:var(--pad);left:var(--pad);width:var(--left);max-height:calc(100% - 112px);overflow:auto;overscroll-behavior:contain;border-radius:22px;scrollbar-width:thin}#grip{display:none}.hero{position:relative;background:linear-gradient(108deg,#effaf2,#dcefe5);overflow:hidden;padding:24px 22px 21px}.hero>svg{position:absolute;right:0;bottom:0;height:100%;width:54%;pointer-events:none}.title,.subhead{position:relative;gap:8px}h1,h2,h3,p{margin:0}h1{font-size:26px;line-height:1.4;overflow-wrap:anywhere}h2{font-size:21px}h3{font-size:17px}.subhead{font-size:15px;color:#40665b;margin-top:3px}.badge{color:#09654e;background:#fff9;font-size:13px;border-radius:6px;padding:2px 7px;font-weight:600}.section{justify-content:space-between;margin:18px 22px 4px}.section small,.muted,.desc,.empty,p{color:var(--muted);font-size:14px;font-weight:400}.row{justify-content:flex-start;width:100%;gap:13px;text-align:left;padding:16px 0;min-height:76px;border-radius:0;background:transparent}.list{padding:0 22px 4px}.row+.row{border-top:1px solid var(--line)}.num{display:inline-grid;place-items:center;width:33px;height:33px;border-radius:50%;background:#dbf5e8;color:#006e49;font:bold 18px/1 Arial;flex-shrink:0}.grow{flex:1;min-width:0;overflow-wrap:anywhere}.name{display:block;font-size:17px;font-weight:650}.desc{display:block;margin-top:3px}.saving{text-align:right;font-size:14px;color:var(--green);white-space:nowrap}.saving b{font-size:22px;margin-right:2px;line-height:1.2}.row>svg{color:#749089}.hint{display:flex;align-items:center;gap:6px;justify-content:center;background:#f5f9f6;color:#536d63;font-size:14px;min-height:46px;padding:8px 12px}.empty{padding:28px 20px;text-align:center;font-size:16px}.empty button{display:flex;margin:12px auto 0}
+.back{margin-left:-9px;padding:0 7px;color:var(--green);font-size:15px}.detail{padding:7px 21px 20px}.detail .line,.line{justify-content:space-between;gap:6px}.detail h2{font-size:24px}.detail .line small{color:var(--muted)}.em{color:var(--green)}.warning{padding:8px 11px;background:#fff4dc;color:#86480b;font-size:14px;border-radius:9px;margin:5px 0}.kpis{background:#f2f7f3;border-radius:13px;margin:16px 0 8px;padding:13px 0}.kpis div{flex:1;text-align:center;white-space:nowrap;font-size:13px;color:var(--muted)}.kpis div+div{border-left:1px solid #d4e2db}.kpis b{display:block;font-size:19px;color:var(--ink)}.actions{gap:9px;margin-top:11px}.actions>*{flex:1;padding:0 7px;white-space:nowrap}.actions .primary{flex:1.7}.more{padding:0;font-size:15px;color:var(--green);background:transparent}.pin{border-radius:50% 50% 50% 3px;transform:rotate(-45deg);width:40px;height:40px;display:grid;place-items:center;background:#006548;border:3px solid white;color:white;box-shadow:-2px 3px 7px #092c2766}.pin b{transform:rotate(45deg);font-size:20px}.pin.orange{background:#ab5306}.mark,.place{width:max-content;white-space:nowrap;position:absolute;transform:translate(-50%,-50%);font-size:15px;font-weight:700;color:#233f35;text-shadow:1px 1px 2px white,-1px -1px 2px white,1px -1px 2px white,-1px 1px 2px white}.mark{font-size:14px;background:white;padding:4px 9px;box-shadow:0 1px 6px #142f2f4d;border-radius:8px;transform:translate(-50%,9px)}.place:before{content:'• ';font-size:16px}.sat .place{color:white;text-shadow:0 1px 4px #000,0 0 3px #001e13}.leaflet-div-icon{background:none;border:none}
+dialog{color:inherit;border:0;width:min(455px,94%);border-radius:22px;max-height:88dvh;padding:0;box-shadow:var(--shadow);overscroll-behavior:contain}dialog::backdrop{background:#0b261f67}.dhead{padding:12px 12px 9px 21px;justify-content:space-between;background:white;position:sticky;top:0;z-index:1;border-bottom:1px solid var(--line)}#content{padding:16px 21px 24px}input{min-width:0;width:100%;border:1px solid #bccfc6;border-radius:10px;padding:11px;font-size:17px;background:#f8fbf9}input:focus{outline:2px solid var(--green)}#content h3{margin:18px 0 6px}#content .line{min-height:44px;font-size:15px}#content p{line-height:1.7;margin:7px 0}#content .row{padding:9px 0;min-height:56px}.tags{flex-wrap:wrap;gap:8px;margin:10px 0}.tags button{font-size:15px;background:#eff6f2}.tags button.active{background:var(--green);color:white}.money{background:#eaf8ed;padding:13px;border-radius:12px;color:var(--green);margin:10px 0}.money b{font-size:24px}.form input{width:41%;text-align:right;padding:8px 11px}.form .line{margin:7px 0}.wide{width:100%;margin-top:12px}.remove{color:#964019}.note{background:#f4f8f6;padding:11px;border-radius:10px}.query{position:sticky;top:68px;background:white;z-index:1;padding-bottom:6px}#toast{position:fixed;z-index:10;left:50%;transform:translateX(-50%);width:max-content;max-width:88vw;top:calc(115px + env(safe-area-inset-top));background:#153e34f5;padding:13px 18px;color:white;border-radius:12px;box-shadow:var(--shadow);pointer-events:none}
+@media(hover:hover){button:not(.primary):hover,a:hover{color:var(--green);background-color:#ebf7f0}.primary:hover{background:#01553d}.row:hover .num{background:var(--green);color:white}}
+@media(max-width:1000px){header{gap:15px}nav{gap:0}nav>*{padding:0 7px}.desktop{display:none}main{--left:352px;--pad:15px}.brand{font-size:19px}.list{padding:0 16px}.row{gap:8px}}
+@media(max-width:760px){
+header{flex-wrap:wrap;gap:3px 0;padding:calc(env(safe-area-inset-top) + 3px) 13px 11px}.brand{font-size:18px;gap:7px}.brand svg{width:31px;height:31px}nav button{font-size:14px;gap:3px;padding:0 5px}nav svg{width:18px}.searchbar{order:3;flex-basis:100%;max-width:none;gap:8px}.searchbar button{height:46px}#search{padding:0 11px;gap:6px}#gps{padding:0 15px}
+main{--left:0px;--pad:12px}#panel{top:auto;bottom:0;left:0;width:100%;border-radius:21px 21px 0 0;max-height:59%;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -4px 18px #0f251d24}#grip{display:grid;place-items:center;height:22px;min-height:22px;width:100%;border-radius:0;background:#f0faf3;touch-action:none;position:sticky;top:0;z-index:3}#grip span{width:42px;height:5px;background:#adc6ba;border-radius:4px}#panel.mini{max-height:calc(77px + env(safe-area-inset-bottom));overflow:hidden}#panel.mini #result{pointer-events:none}
+.hero{padding:0 17px 10px;background:linear-gradient(#f0faf3,#e3f4e9)}.hero>svg{height:110%;width:41%}h1{font-size:21px}.subhead{font-size:13px;margin:0}.section{margin:9px 17px 0}.section small{font-size:13px}.section h3{font-size:16px}.row{padding:9px 0;min-height:62px;gap:9px}.name{font-size:16px}.num{width:30px;height:30px;font-size:16px}.desc{font-size:13px;margin-top:0}.saving b{font-size:20px}.hint{font-size:13px;min-height:32px;padding:5px 7px}.detail{padding:0 16px 12px}.detail h2{font-size:21px}.detail>.line:first-child{margin-top:-2px}.kpis{margin:10px 0 1px;padding:9px 0}.actions{margin-top:6px}.legend{font-size:12px;bottom:calc(var(--bottom) + 11px);padding:5px 8px}.tools{gap:8px}.tools button{width:46px;height:46px}#layers{height:56px;font-size:13px}.tools>*{border-radius:12px}.leaflet-control-scale{bottom:calc(var(--bottom) + 13px);right:0}#credit{font-size:10px;bottom:calc(var(--bottom) + 1px)}dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;max-height:88dvh}#content{padding:12px 17px calc(18px + env(safe-area-inset-bottom))}#toast{top:calc(123px + env(safe-area-inset-top))}
+}
+@media(max-width:360px){header{padding-inline:9px}.brand{font-size:16px}.searchbar button,.actions>*{font-size:15px}nav button{font-size:13px;padding-inline:4px}#gps{padding:0 10px}.row{gap:6px}.list{padding:0 12px}.name{font-size:15px}.saving{font-size:13px}.desc{font-size:12px}.kpis b{font-size:17px}}
+@media(max-height:730px) and (max-width:760px){.zoom{display:none}#panel{max-height:55%}.row{padding:6px 0;min-height:53px}.hero{padding-bottom:5px}.hint{display:none}.detail .kpis{margin-top:4px}.section{margin-top:4px}#grip{height:18px;min-height:18px}}
+@media(max-height:500px){header{flex-wrap:nowrap;min-height:56px;padding-block:3px;gap:8px}.brand{display:none}.searchbar{order:0}#panel{max-height:calc(100% - 28px);width:42%;top:12px;left:12px;bottom:auto;border-radius:14px;padding-bottom:0}#grip,.zoom,.legend,.row>svg{display:none}.tools{gap:6px}main{--left:42vw}.detail{padding:0 10px 9px}.detail .actions{flex-wrap:wrap}.detail .actions .primary{flex-basis:100%}.section small{display:none}.kpis{flex-wrap:wrap}.kpis div{padding:2px}.saving b{font-size:17px}}
+
+.form summary{color:var(--green);cursor:pointer;padding:10px 0;font-weight:600;font-size:15px}
+.leaflet-tile.satimg{width:258px!important;height:258px!important}
+#switch{font-size:15px;color:#fff;background:linear-gradient(140deg,#1a7555,#264333);border:2px solid white;text-shadow:0 1px 4px #022}
+@media(max-width:760px){.tools{gap:7px}.saving{font-size:13px}.row{gap:7px}.saving b{font-size:19px}#layers{height:52px}.tools>*{border-radius:11px}.list{padding-inline:14px}}
+@media(max-width:380px){.list .row>svg{display:none}.saving b{font-size:18px}.list{padding-inline:12px}.row{gap:6px}.desc{font-size:12px}}
+@media(max-width:760px) and (max-height:650px){
+#panel{max-height:58%}.hero .subhead{font-size:12px}.hero h1{font-size:18px}.row{min-height:52px}.detail{padding:0 11px 7px}.detail h2{font-size:19px}.detail p{font-size:13px}.detail>.line{height:37px}.detail .line small,.detail .line button{font-size:13px}.kpis{padding:5px 0}.kpis b{font-size:16px}.detail .actions{margin-top:0}.detail .actions>*{padding:0 4px}.tools #home{display:none}.legend,.leaflet-control-scale{display:none}.tools{top:7px}.mark{font-size:12px;transform:translate(-50%,6px)}.warning{font-size:13px}.pin{width:32px;height:32px;margin:10px auto 0}.pin b{font-size:16px}.leaflet-marker-icon{display:flow-root}.hero{padding:0 14px 4px}.num{width:25px;height:25px}.name{font-size:15px}}
+@media(max-height:500px){.hero{padding:7px 13px}.hero h1{font-size:19px}.subhead{font-size:13px}.row{min-height:52px;padding:6px 0}.section{margin:4px 12px 0}.name{font-size:15px}.desc,.saving{font-size:12px}.num{width:24px;height:24px}.detail{padding:0 10px 7px}.detail h2{font-size:18px}.detail>.line{height:36px}.detail>.line button,.detail>.line small,.detail p{font-size:13px}.kpis{margin:5px 0;padding:5px 0}.kpis b{font-size:16px}.detail .actions{margin-top:0;gap:4px}.detail .actions .primary{flex-basis:initial}.actions>*{font-size:14px;padding:0 6px}.hint{display:none}.tools{top:10px}.zoom{display:none}#panel{max-height:calc(100% - 24px)}.list{padding-inline:11px}.row{gap:5px}.pin{width:34px;height:34px;margin:9px auto 0}.leaflet-marker-icon{display:flow-root}}
+@media(min-width:761px) and (min-height:501px){.list{padding-inline:18px}.list .row{gap:9px}.list .desc{font-size:13px}.saving b{font-size:20px}.saving{font-size:13px}.list .name{font-size:16px}}
+@media(max-width:1000px) and (min-width:761px){.list .row>svg{display:none}}
+#region{background:none;font-size:24px;min-height:38px;font-weight:750;padding:0;text-align:left;line-height:1.25;max-width:72%}.filters,.foot{display:flex;align-items:center;justify-content:space-between;padding:0 14px;gap:4px}.filters{margin-top:9px}.filters button,.foot button{min-height:44px;font-size:15px;color:var(--muted);padding:0 8px}.filters button{flex:1;white-space:nowrap}.filters [aria-pressed=true]{color:var(--green);background:var(--pale);font-weight:700}.foot{border-top:1px solid var(--line);background:#f7faf8}.foot button{color:var(--green);background:none}.foot small{font-size:13px;color:var(--muted)}.list .desc{font-size:14px}.list .saving b{font-size:23px}.detail h2{overflow-wrap:anywhere}.detail>.em{color:var(--green)}.hero .subhead{width:max-content;background:linear-gradient(90deg,#eef8efeb,#eef8efcf);padding:0 4px 0 0;border-radius:6px}.legend .road{display:none}
+@media(max-width:760px){.hero{padding-bottom:8px}.filters{margin-top:3px;padding:0 10px}.filters button{min-height:42px;padding:0 6px}.foot{padding:0 11px}#region{font-size:20px;min-height:29px}.list .desc{font-size:13px}.list .saving b{font-size:21px}.hero .subhead{font-size:13px}.list .name{font-size:16px}.detail .line small{font-size:13px}.detail .kpis div{font-size:12px}.foot small{font-size:12px}}
+@media(max-height:730px) and (max-width:760px){.filters button,.foot button{min-height:37px;font-size:14px}.hero{padding-bottom:4px}.list .row{min-height:52px}.hero #region{min-height:24px}.hero .subhead{font-size:12px}.filters{margin-top:0}}
+@media(max-height:620px) and (max-width:760px){.hero .subhead{display:none}.filters button,.foot button{min-height:34px}.list .row{padding:4px 0;min-height:46px}.list .name{font-size:15px}.list .desc{font-size:12px}.foot small{font-size:11px}.list .saving b{font-size:18px}.detail .line small{font-size:12px}.detail .kpis div{font-size:11px}.detail .line button{font-size:13px}.hero #region{font-size:18px}}
+@media(max-height:500px){.hero{padding:6px 13px}.hero .subhead{display:none}.hero #region{font-size:17px;min-height:26px}.filters button,.foot button{font-size:13px;min-height:35px}.filters{margin:0}.list .desc{font-size:12px}.list .name{font-size:15px}.foot{padding-inline:6px}.list .row{padding:4px 0;min-height:48px}.list .saving b{font-size:17px}.detail .line small{font-size:12px}}
+.areaName{position:absolute;transform:translate(-50%,5px);color:#004734;text-shadow:1px 1px 2px white,-1px -1px 2px white,1px -1px 2px white,-1px 1px 2px white;font-size:15px;font-weight:750;white-space:nowrap;pointer-events:none}
+.sat .areaName{color:#fff;text-shadow:1px 1px 2px #002e19,-1px -1px 2px #002e19}
+#map{background:#d4e1ca}
+.list .name,.list .desc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:360px){.list .desc{font-size:12px}.row .name{font-size:14px}}
+.mark.above{transform:translate(-50%,calc(-100% - 10px))!important}
+#pro{display:none}#proDirect{font-size:14px;padding:0 6px;color:var(--green)}@media(max-width:410px){#help{font-size:0;gap:0}#proDirect{margin:0;background:transparent}}@media(max-width:360px){#saved{font-size:0;gap:0}.brand{font-size:15px}}</style></head>
+<body>
+<header>
+<div class="brand"><svg width="39" height="39" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#067151"/><path d="M5 28Q12 21 16 21L23 27M11 31Q23 18 35 24M17 33Q24 27 32 28" fill="none" stroke="#dbffc8" stroke-width="2.1" stroke-linecap="round"/><path d="M19 23L17 8M17 15Q8 17 7 11Q13 11 17 15M18 13Q19 5 29 6Q26 12 18 13M18 17Q25 12 32 17Q23 20 18 17" stroke="white" fill="white" stroke-width="1.2"/></svg>南平吊运找活</div>
+<div class="searchbar"><button id="search" data-icon="search">搜县市、乡镇或村名</button><button class="primary" id="gps" data-icon="loc">定位</button></div>
+<nav><a id="proDirect" href="/static/np_expert_v1.html">专业版</a><button id="saved" aria-label="收藏" data-icon="bookmark">收藏<span></span></button><button id="help" aria-label="用法" data-icon="help">用法</button><a id="pro" class="desktop" href="/static/np_expert_v1.html">专业版 ↗</a></nav>
+</header>
+<main>
+<div id="map" aria-label="南平竹林地图，点地图查看运输成本"></div>
+<div class="tools">
+<button id="switch" aria-label="切换卫星影像或地形图">卫星</button><button id="layers" data-icon="layers">图层</button>
+<div class="zoom"><button aria-label="放大" id="plus" data-icon="plus"></button><button aria-label="缩小" id="minus" data-icon="minus"></button></div>
+<button id="home" aria-label="回到选点" data-icon="focus"></button>
+</div>
+<button id="again" hidden data-icon="search">查这附近</button>
+<div class="legend"><i></i><span>优势竹林</span><span class="road">道路参考</span></div>
+<div id="credit">地形 Copernicus · Leaflet</div>
+<aside id="panel" aria-label="选点结果">
+<button id="grip" aria-label="收起或展开选点结果"><span></span></button>
+<div id="result" aria-live="polite"><div class="empty">正在找吊运线索…</div></div>
+</aside>
+</main>
+<dialog id="dialog"><div class="dhead"><h2></h2><button data-icon="close" aria-label="关闭" id="close"></button></div><div id="content"></div></dialog>
+<div id="toast" hidden role="status"></div>
+<script src="/static/np_leaflet.js"></script><script>'use strict';
+const $=id=>document.getElementById(id), $$=s=>[...document.querySelectorAll(s)];
+const paths={search:'M21 21l-5-5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0',bookmark:'M6 3h12a1 1 0 0 1 1 1v17l-7-5-7 5V4a1 1 0 0 1 1-1',loc:'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0M12 1v5m0 12v5M1 12h5m12 0h5M14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0',help:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M9 9a3 3 0 1 1 4 3q-1 .4-1 2m0 3v.1',layers:'M2 8l10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5',plus:'M5 12h14M12 5v14',minus:'M5 12h14',focus:'M9 3H4v5m11-5h5v5M4 16v5h5m6 0h5v-5M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',close:'M6 6l12 12M6 18L18 6',right:'M9 5l7 7-7 7',back:'M14 5l-7 7 7 7',point:'M20 10Q20 15 12 22Q4 15 4 10a8 8 0 0 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0',share:'M12 14V2m-5 5 5-5 5 5M5 10H3v11h18V10h-2',ok:'M3 12l6 6L21 5'};
+const icon=(n,w=20)=>`<svg aria-hidden="true" width="${w}" height="${w}" viewBox="0 0 24 24" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9" fill="none"><path d="${paths[n]}"/></svg>`;
+$$('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterbegin',icon(b.dataset.icon)));
+const artwork=`<svg viewBox="0 0 200 100" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><defs><linearGradient id="fade"><stop stop-color="white" stop-opacity="0"/><stop offset=".7" stop-color="white"/></linearGradient><mask id="mist"><rect fill="url(#fade)" width="200" height="100"/></mask><g id="leaves" fill="#27775a"><path d="M0 0Q8 4 27-9Q13-9 0 0M0 0Q4 14 19 21Q16 11 0 0M-1 0Q-12 7-9 27Q-2 20-1 0M2 0Q17 9 34 6Q25 1 2 0"/></g></defs><g mask="url(#mist)"><circle cx="106" cy="43" r="15" fill="#ffce7e"/><path fill="#badfcd" d="M0 62L41 46L57 53L77 40L116 62L148 42L203 59V100H0"/><path fill="#8dc6aa" d="M0 80L52 67L72 70L125 51L144 59L166 49L209 70V100H0"/><path fill="#57a589" d="M0 86Q58 47 98 72Q121 82 200 56V103H0"/><path fill="#247d63" d="M32 100Q66 77 115 75T200 47V100"/><path d="M90 97Q105 76 144 76T200 63V100" fill="#10654e"/><path d="M155 100L178-6M187 100L200-22" fill="none" stroke="#135b44" stroke-width="5" stroke-dasharray="25 2"/><path d="M165 51Q158 18 126 12M161 74Q173 46 208 33M196 23L166 6" stroke="#236449" stroke-width="2" fill="none"/><use href="#leaves" transform="translate(137,16) scale(-1,1)"/><use href="#leaves" transform="translate(155,29) rotate(-20) scale(-.8,.9)"/><use href="#leaves" transform="translate(182,47) rotate(-30)"/><use href="#leaves" transform="translate(177,11) scale(-.7,.8)"/></g></svg>`;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const fmt=n=>Number.isFinite(n)?Math.round(n).toLocaleString('zh-CN'):'—';
+const meters=n=>n>=1000?(n/1000).toFixed(1)+' 公里':fmt(n)+' 米';
+const dir=(a,b)=>['北','东北','东','东南','南','西南','西','西北'][(8+Math.round(Math.atan2((b.lng-a.lng)*.89,b.lat-a.lat)*4/Math.PI))%8];
+let timer;
+function toast(s,delay=3400){clearTimeout(timer);$('toast').hidden=false;$('toast').textContent=s;timer=setTimeout(()=>$('toast').hidden=true,delay)}
+const dialog=$('dialog'),content=$('content'),panel=$('panel');
+function modal(title,html){$('toast').hidden=true;dialog.querySelector('h2').textContent=title;content.innerHTML=html;if(!dialog.open)dialog.showModal();dialog.scrollTop=0}
+$('close').onclick=()=>dialog.close();
+dialog.onclick=e=>{if(e.target===dialog && e.clientY<dialog.getBoundingClientRect().top)dialog.close()};
+function fallback(){document.querySelector('main').innerHTML='<div class="empty">地图没加载出来，请检查网络。<button class="primary" onclick="location.reload()">重新加载</button><a href="/static/np_expert_v1.html">打开专业版</a></div>'}
+if(!window.L){fallback();throw Error('地图组件未加载')}
+const ll=(x,y)=>L.latLng(y,x),xy=p=>ll(p.lon,p.lat),inside=p=>p.lng>=116.9485&&p.lng<119.32&&p.lat<=28.314&&p.lat>26.18775;
+const map=L.map('map',{zoomControl:false,attributionControl:false,zoomSnap:.25,zoomDelta:.75,minZoom:6,maxZoom:17,maxBounds:[[20,109],[35,127]],preferCanvas:true,zoomAnimation:false});
+L.imageOverlay('/static/npf28_base.webp',[[26,116],[29,120]],{pane:'tilePane',zIndex:0}).addTo(map);
+getJSON('/static/np_county_v1.json').then(data=>{
+ const borders=L.geoJSON(data,{interactive:false,style:{color:'#336258',opacity:.56,weight:1.3,dashArray:'6 6',fill:false}});
+ const refresh=()=>map.getZoom()<=12?borders.addTo(map):borders.remove();
+ map.on('zoomend',refresh);if(map.getCenter&&map._loaded)refresh()
+}).catch(()=>{});
+const terrain=L.tileLayer('/static/npf28_{z}_{x}_{y}.webp',{minZoom:11,tileSize:1024,maxNativeZoom:13,minNativeZoom:9,zoomOffset:-2,bounds:[[26.09,116.84],[28.41,119.41]],noWrap:true}).addTo(map);
+L.control.scale({position:'bottomright',imperial:false,maxWidth:75}).addTo(map);
+const marks=L.layerGroup().addTo(map),names=L.layerGroup().addTo(map);
+let overlay='drone',satellite=false,places=[],raster,picks=[],geoToken=0,sequence=0,controller,active,results=[],focus=[];
+let origin;
+const shade=L.gridLayer({tileSize:256,opacity:1,bounds:[[26.18775,116.9485],[28.314,119.32]],noWrap:true});
+shade.createTile=({x,y,z})=>{
+ const c=document.createElement('canvas');c.width=c.height=256;
+ if(!raster||overlay==='off')return c;
+ const g=c.getContext('2d'),a=map.unproject([256*x,256*y],z),b=map.unproject([256*x+256,256*y+256],z);
+ const size=.00225,dx=size*256/(b.lng-a.lng),x0=(116.9485-a.lng)*256/(b.lng-a.lng);
+ for(let j=Math.max(0,Math.floor((28.314-a.lat)/size));j<Math.min(945,Math.ceil((28.314-b.lat)/size));j++){
+  let top=map.project([28.314-size*j,117],z).y-256*y,end=map.project([28.314-size*(j+1),117],z).y-256*y;
+  for(let i=Math.max(0,Math.floor((a.lng-116.9485)/size));i<Math.min(1054,Math.ceil((b.lng-116.9485)/size));i++){
+   const v=raster[j*1054+i];if(!v||(v===1&&overlay!=='all'))continue;
+   const l=x0+i*dx;
+   if(dx<2&&v===2){g.fillStyle='#079060ad';g.fillRect(l-1,top-1,2.5,2.5);continue}
+   g.fillStyle=v===2?(satellite?'#2bff9d83':'#00cf7e80'):'#ffbc325e';
+   g.fillRect(l,top,dx,end-top);
+   if(dx>10){g.strokeStyle=v===2?(satellite?'#62ffbe':'#00865cc7'):'#d5891b66';g.lineWidth=v===2?1.3:.7;g.strokeRect(l,top,dx,end-top)}
+  }
+ }
+ return c;
+};
+map.createPane('cells').style.zIndex=330;shade.options.pane='cells';shade.addTo(map);
+// AMap uses GCJ-02. Offset satellite tiles locally at their centres, retaining WGS84 for all calculations.
+function offset(p){
+ const x=p.lng-105,y=p.lat-35,r=Math.PI,sin=u=>Math.sin(u*r);
+ const base=(20*sin(6*x)+20*sin(2*x))*2/3,a=p.lat*r/180,m=1-.006693421622965943*Math.sin(a)**2;
+ const dy=-100+2*x+3*y+.2*y*y+.1*x*y+.2*Math.sqrt(Math.abs(x))+base+(20*sin(y)+40*sin(y/3)+160*sin(y/12)+320*sin(y/30))*2/3;
+ const dx=300+x+2*y+.1*x*x+.1*x*y+.1*Math.sqrt(Math.abs(x))+base+(20*sin(x)+40*sin(x/3)+150*sin(x/12)+300*sin(x/30))*2/3;
+ return ll(p.lng+dx*180*Math.sqrt(m)/(6378245*Math.cos(a)*r),p.lat+dy*180*m**1.5/(6335552.7*r));
+}
+const sat=L.tileLayer('https://webst0{s}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}',{subdomains:'1234',maxNativeZoom:17,noWrap:true,keepBuffer:3,updateWhenIdle:false});
+const create=L.TileLayer.prototype.createTile;
+sat.createTile=function(q,done){
+ const img=create.call(this,q,done),a=L.point(q.x*256+128,q.y*256+128),v=a.subtract(map.project(offset(map.unproject(a,q.z)),q.z));
+ img.style.marginLeft=Math.round(v.x)+'px';img.style.marginTop=Math.round(v.y)+'px';img.className+=' satimg';return img
+};
+let satError=false;
+terrain.on('tileerror',()=>{if(!satellite)toast('地形图未加载完整，可点右上角“卫星”切换底图')});
+sat.on('tileerror',()=>{if(satellite&&!satError){satError=true;toast('部分卫星图未加载，可切回地形图')}});
+const mobile=()=>getComputedStyle($('grip')).display!=='none';
+function layout(){document.querySelector('main').style.setProperty('--bottom',(mobile()?panel.offsetHeight:0)+'px')}
+function fit(){
+ if(!focus.length)return;layout();
+ const w=map.getSize().x,h=map.getSize().y,m=mobile();
+ const padX=m?38:panel.offsetWidth+Math.max(55,w*.055);
+ const short=h<520;
+ const padR=m?78:108,padY=m?(short?48:60):(short?52:100),low=m?Math.min(h-95,panel.offsetHeight+(short?31:55)):(short?45:92);
+ const box=L.latLngBounds(focus),zoom=map.getBoundsZoom(box,false,[padX+padR,padY+low]);
+ const z=Math.max(6,Math.min(active?(satellite?16:14.75):14.5,zoom));
+ const pt=map.project(box.getNorthWest(),z).add(map.project(box.getSouthEast(),z)).divideBy(2);
+ map.setView(map.unproject(pt.add([(padR-padX)/2,(low-padY)/2]),z),z,{animate:false});
+ $('again').hidden=true;labels()
+}
+function setPanel(html){panel.classList.remove('mini');$('result').innerHTML=html;panel.scrollTop=0;layout()}
+new ResizeObserver(layout).observe(panel);
+function fold(small){panel.classList.toggle('mini',small);panel.scrollTop=0;fit()}
+let start,swipeTime=0;
+$('grip').onpointerdown=e=>{start=e.clientY;swipeTime=0;$('grip').setPointerCapture(e.pointerId)};
+$('grip').onpointerup=e=>{
+ if(Math.abs(start-e.clientY)>10){swipeTime=Date.now();fold(e.clientY>start)}
+};
+$('grip').onclick=e=>{e.stopPropagation();if(Date.now()-swipeTime>350)fold(!panel.classList.contains('mini'))};
+panel.onclick=e=>{if(panel.classList.contains('mini')&&e.target===panel)fold(false)};
+$('home').onclick=fit;$('plus').onclick=()=>map.zoomIn();$('minus').onclick=()=>map.zoomOut();
+function marker(p,html,click,rank=0,group=marks,label=''){
+ const m=L.marker(p,{icon:L.divIcon({html,iconSize:click?[40,46]:[0,0],iconAnchor:click?[20,46]:[0,0]}),title:label,interactive:!!click,keyboard:!!click,zIndexOffset:rank,autoPanOnFocus:false}).addTo(group);
+ if(click)m.on('click',click);return m
+}
+function labels(){
+ names.clearLayers();if(!map._loaded)return;
+ const occupied=focus.map(p=>map.latLngToContainerPoint(p)),z=map.getZoom();
+ if(!active){
+  const pins=[],w=map.getSize().x,h=map.getSize().y-(mobile()?panel.offsetHeight:0);
+  results.forEach(a=>{
+   if(!a.marker)return;
+   const v=map.latLngToContainerPoint(a.p);
+   const conflict=u=>pins.some(t=>Math.abs(t.x-u.x)<46&&Math.abs(t.y-u.y)<46);
+   let u=v;
+   if(conflict(u)){
+    const next=[[-52,0],[52,0],[-52,-46],[52,-46],[0,-56],[0,56],[-104,0],[104,0]]
+     .map(delta=>v.add(delta)).find(t=>!conflict(t)&&t.x>24&&t.x<w-64&&t.y>46&&t.y<h-10);
+    if(next)u=next
+   }
+   pins.push(u);occupied.push(u);
+   const pos=map.containerPointToLatLng(u);a.marker.setLatLng(pos);
+   if(u!==v){
+    L.polyline([a.p,pos],{interactive:false,color:'#005d44',weight:2,dashArray:'3 3'}).addTo(names);
+    L.circleMarker(a.p,{interactive:false,radius:4,weight:2,color:'white',fillColor:'#005d44',fillOpacity:1}).addTo(names)
+   }
+  });
+  if(!origin?.accuracy&&z>=8.25&&z<12)pins.forEach((v,i)=>{
+   const name=places[results[i].town]?.[1];
+   if(!name||v.y+35>h||pins.some(w=>Math.abs(v.x-w.x)<72&&w.y>v.y&&w.y-v.y<76))return;
+   marker(map.containerPointToLatLng(v),'<span class="areaName">'+esc(name)+'</span>',null,-50,names)
+  })
+ }
+ for(const a of places){
+  if(z>=13?!a[2]:z>=8.35?(!a[1]||a[2]):a[1])continue;
+  const p=ll(a[3],a[4]);if(!map.getBounds().contains(p))continue;
+  const v=map.latLngToContainerPoint(p);
+  if(v.x>map.getSize().x-86||v.x<25)continue;
+  if(occupied.some(t=>Math.abs(v.x-t.x)<93&&Math.abs(v.y-t.y)<52))continue;
+  occupied.push(v);marker(p,'<div class="place">'+esc(a[2]||a[1]||a[0])+'</div>',null,-800,names)
+ }
+}
+map.on('moveend',labels).on('dragend',()=>{$('again').hidden=false});
+window.addEventListener('resize',()=>{map.invalidateSize();if(!dialog.open)fit()});
+$('again').onclick=()=>{const s=map.getSize(),p=map.containerPointToLatLng([(s.x+(mobile()?0:panel.offsetWidth))/2,(s.y-(mobile()?panel.offsetHeight:0))/2]);nearby({p,name:'地图中心',sub:where(p)})};
+map.on('click',e=>select(e.latlng));
+function pin(p,n,onclick,orange=false){return marker(p,'<div class="pin '+(orange?'orange':'')+'"><b>'+n+'</b></div>',onclick,900,marks,'查看选点 '+n)}
+function dot(p,label,color='#1265bb'){
+ L.circleMarker(p,{radius:7,color:'white',weight:3,fillColor:color,fillOpacity:1,interactive:false}).addTo(marks);
+ marker(p,'<span class="mark'+(active?.cell&&p.lat>active.cell.lat?' above':'')+'">'+esc(label)+'</span>',null,50)
+}
+function where(p){
+ let best=Infinity,name='';
+ for(const r of places)if(r[2]){const d=p.distanceTo(ll(r[3],r[4]));if(d<best){best=d;name=r[1]+' · '+r[2]+'附近'}}
+ return best<8000?name:'南平市'
+}
+function getJSON(path,opts={}){
+ if(path.startsWith('/static/np_')&&path.endsWith('.json')){
+  const key='np28.public.3'+path;
+  try{const cached=localStorage.getItem(key);if(cached){const value=JSON.parse(cached);if(value&&Date.now()-value.time<12*3600000)return Promise.resolve(value.data)}}catch{}
+  return readData(path,opts).then(data=>{try{localStorage.setItem(key,JSON.stringify({time:Date.now(),data}))}catch{}return data});
+ }
+ return readData(path,opts)
+}
+function readData(path,opts={}){
+ const abort=new AbortController(),t=setTimeout(()=>abort.abort(),12000);
+ const cancel=()=>abort.abort();opts.signal?.addEventListener('abort',cancel);
+ return fetch(path,{...opts,signal:abort.signal}).then(r=>{if(!r.ok)throw Error('请求失败');return r.json()}).finally(()=>{clearTimeout(t);opts.signal?.removeEventListener('abort',cancel)})
+}
+function inspect(p,signal){return getJSON('/api/nanping/inspect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lon:p.lng,lat:p.lat,params:{}}),signal})}
+async function index(){
+ const img=new Image();img.src='/api/nanping/layer/mode.png';
+ let timer;try{await Promise.race([img.decode(),new Promise((_,reject)=>timer=setTimeout(reject,14000))])}finally{clearTimeout(timer)}
+ const c=document.createElement('canvas');c.width=img.width;c.height=img.height;
+ if(img.width!==1054||img.height!==945)throw Error('grid');
+ const g=c.getContext('2d');g.drawImage(img,0,0);
+ const buf=g.getImageData(0,0,c.width,c.height).data,mask=new Uint8Array(buf.length/4),list=[];
+ for(let i=0;i<mask.length;i++){
+  if(!buf[i*4+3])continue;
+  const air=allArea?.has(i);
+  mask[i]=air?2:1;
+  if(air)list.push(ll(116.9485+(i%1054+.5)*.00225,28.314-(Math.floor(i/1054)+.5)*.00225))
+ }
+ if(!list.length)throw Error('classes');
+ raster=mask;picks=list;shade.redraw()
+}
+let loading;
+function loadIndex(){if(!loading)loading=index().catch(e=>{loading=null;throw e});return loading}
+function begin(){
+ $('toast').hidden=true;
+ controller?.abort();controller=new AbortController();geoToken++;sequence++;marks.clearLayers();active=null;
+ $('proDirect').href=$('pro').href='/static/np_expert_v1.html';
+ $('again').hidden=true;return sequence
+}
+function failure(message,retry,back=false){
+ setPanel('<div class="empty">'+message+'<button id="retry" class="primary">'+(back?'返回找活地图':'重新加载')+'</button></div>');$('retry').onclick=retry
+}
+const city={p:ll(118.05,27.25),name:'南平全市',sub:'10 个县市区',city:true};
+let leads=[],catalog,paging=0,sort='area',groups=[],allArea,curLead;
+function initCatalogue(){
+ if(!catalog)catalog=Promise.all([getJSON('/static/np_places_v1.json'),getJSON('/static/np_leads_v2.json')]).then(([a,b])=>{
+  places=a;
+  leads=b.map(([x,y,mu,n,county,town,village,range,cost,area,lon,lat,kind])=>({launch:{lon,lat,surface:kind===2?'硬化路':'土路'},p:ll(116.949625+x*.00225,28.312875-y*.00225),id:y*1054+x,mu,n,county,town,village,range,cost,area}));
+  allArea=new Map(leads.map(a=>[a.id,a]));raster=new Uint8Array(1054*945);leads.forEach(a=>raster[a.id]=2);
+  shade.redraw();labels();if($('query'))matches()
+ }).catch(e=>{catalog=null;throw e});
+ return catalog
+}
+const placeName=a=>[places[a.county][0],places[a.town]?.[1]].filter(Boolean).join(' · ');
+const localName=a=>places[a.village]?.[2]||places[a.town]?.[1]||places[a.county][0];
+function areaAt(p){
+ if(!leads.length)return null;
+ const cell=allArea.get(Math.round((28.312875-p.lat)/.00225)*1054+Math.round((p.lng-116.949625)/.00225));
+ if(cell)return cell;
+ const mu=leads.reduce((n,l)=>n+(l.p.distanceTo(p)<=500?l.area:0),0);
+ return {mu}
+}
+function hero(){
+ return `<div class="hero">${artwork}<div class="title"><button id="region">${esc(origin.name)}${icon('right',16)}</button><span class="badge">找活线索</span></div><div class="subhead">周围 500 米内，吊运更省的竹林</div></div>`
+}
+async function nearby(o=origin,mode,pg=0){
+ if(!inside(o.p)){toast('目前只覆盖南平市，请搜索南平的村名');fit();return}
+ const id=begin();origin=o;results=[];focus=[o.p];paging=pg;curLead=null;
+ const local=!o.city&&o.county==null&&o.town==null;
+ sort=mode||(local?'near':'area');
+ if(!leads.length){
+  setPanel('<div class="empty">正在查南平吊运线索…</div>');
+  try{await initCatalogue()}catch{if(id===sequence)failure('线索加载失败，请检查网络。',()=>nearby(o));return}
+ }
+ if(id!==sequence)return;
+ let pool=leads.map(a=>({...a,d:a.p.distanceTo(o.p)})).filter(a=>o.city||(o.county!=null?a.county===o.county:o.town!=null?a.town===o.town:a.d<=15000));
+ if(!local)pool=pool.filter(a=>a.town>=0);
+ if(sort==='history')pool=pool.filter(a=>a.n>0);
+ if(sort==='short')pool=pool.filter(a=>a.range<=350);
+ if(sort==='near')pool.sort((a,b)=>a.d-b.d);
+ groups=[];
+ for(const a of pool){
+  if(!groups.some(b=>Math.abs(b.p.lat-a.p.lat)<.011&&Math.abs(b.p.lng-a.p.lng)<.012&&b.p.distanceTo(a.p)<1005))groups.push(a)
+ }
+ const pages=Math.ceil(groups.length/3);
+ paging=pages?pg%pages:0;
+ results=groups.slice(paging*3,paging*3+3);
+ const filters=[['area','竹林多'],['history','有记录'],['short','吊距短']];
+ if(local)filters.unshift(['near',o.name==='我的位置'?'离我近':'距离近']);
+ const rows=results.map((a,i)=>{
+  const loc=local?dir(o.p,a.p)+'边 '+meters(a.d):o.town!=null||o.county!=null?(places[a.town][1]+' · '+(places[a.village]?.[2]||dir(o.p,a.p)+'边')):placeName(a);
+  const hist=a.n?'历史 '+a.n+' 架次':'未见记录';
+  return `<button class="row" data-point="${i}"><span class="num">${i+1}</span><span class="grow"><span class="name">${esc(loc)}</span><span class="desc">吊距约 ${a.range} 米 · ${hist}</span></span><span class="saving"><b>${fmt(a.mu)}</b>亩</span>${icon('right',16)}</button>`
+ }).join('');
+ const nothing='<div class="empty">这里没有符合条件的线索。<button class="light" id="wider">看南平全市</button></div>';
+ const foot=`<div class="foot"><button id="scope">${o.city?'按县市找':'全市线索'}</button><small>${local?'15 公里内 · ':''}非订单</small>${pages>1?'<button id="next">换一批 '+icon('right',15)+'</button>':''}</div>`;
+ setPanel(hero()+'<div class="filters">'+filters.map(([k,l])=>'<button data-sort="'+k+'" aria-pressed="'+(sort===k)+'">'+l+'</button>').join('')+'</div>'+(rows?'<div class="list">'+rows+'</div>':nothing)+foot);
+ $('region').onclick=search;$('scope').onclick=()=>o.city?search():nearby(city);
+ if($('wider'))$('wider').onclick=()=>nearby(city);
+ if($('next'))$('next').onclick=()=>nearby(o,sort,paging+1);
+ $$('[data-sort]').forEach(b=>b.onclick=()=>nearby(o,b.dataset.sort));
+ focus=results.map(a=>a.p);
+ if(local||!results.length){
+  focus.push(o.p);
+  if(o.accuracy)L.circle(o.p,{radius:o.accuracy,color:'#146fce',weight:1,interactive:false}).addTo(marks);
+  dot(o.p,o.name)
+ }
+ results.forEach((a,i)=>{
+  const go=()=>select(a.p,a);a.marker=pin(a.p,i+1,go);
+  document.querySelector('[data-point="'+i+'"]').onclick=go
+ });
+ fit()
+}
+
+
+const modes={manual_only:'人工搬运',new_road_only:'新修便道',chute_only:'溜竹或索道'};
+function ground(d){return Object.keys(modes).filter(k=>Number.isFinite(d.modes_cost_yuan_t[k])).sort((a,b)=>d.modes_cost_yuan_t[a]-d.modes_cost_yuan_t[b])[0]}
+function best(d){
+ const m=d.modes_cost_yuan_t,s=m.saving_vs_ground_yuan_t,t=d.terrain_road,alt=modes[ground(d)];
+ if(d.suitability.best_mode_code==='inactive')return '收益偏低，先核实成本';
+ if(!t.within_d_op)return '超出模型吊运距离';
+ if(m[ground(d)]===0)return '紧邻识别道路，先核实通行';if(Math.abs(s)<1)return '吊运与'+alt+'成本接近';
+ return (s>0?'吊运':alt)+'每吨省 '+Math.abs(s)+' 元'
+}
+function pro(d){return '/static/np_expert_v1.html?lon='+d.cell.lon+'&lat='+d.cell.lat}
+async function select(p,known){
+ if(!inside(p)){toast('这里只能查询南平市范围内的竹林');return}
+ const id=begin();
+ focus=[p];active=true;
+ setPanel('<div class="empty">'+(known?esc(placeName(known))+' · 约 '+fmt(known.mu)+' 亩<br>':'')+'正在查路况和运费…<button id="cancelPoint" class="light">返回线索</button></div>');$('cancelPoint').onclick=()=>nearby(origin,sort,paging);
+ try{
+  const d=known?.data||await inspect(p,controller.signal);if(id!==sequence)return;
+  if(!d.ok||d.suitability.best_mode_code==='no_bamboo'){
+   dot(p,'所点位置');failure(d.ok?'这附近没识别到竹林，请换个山头试试。':'这里不在南平市数据范围内。',()=>nearby(),true);fit();return
+  }
+  active=d;lastQuote={};
+  const candidate=areaAt(xy(d.cell));
+  d.newPad=d.params.pad_rule==='hard_unp18'&&candidate?.launch||null;
+  const t=d.terrain_road,m=d.modes_cost_yuan_t,k=ground(d),pos=xy(d.cell),pad=d.newPad?xy(d.newPad):ll(t.pad_lon,t.pad_lat),ok=t.within_d_op;
+  const snapped=d.snapped_to_bamboo;
+  const route=(a,b,color)=>L.polyline([a,b],{color,weight:3,dashArray:'6 6',interactive:false}).addTo(marks);
+  focus=[pos];
+  if(snapped){focus.push(p);dot(p,'原点');route(p,pos,'#1666c8')}
+  if(ok&&Number.isFinite(t.pad_lon)&&Number.isFinite(t.pad_lat)){
+   const delta=pos.distanceTo(pad);
+   if(delta>20&&Math.abs(delta-t.d_pad_m)<20){focus.push(pad);route(pos,pad,'#91430c');dot(pad,'候选装车点','#bc5e13')}
+  }
+  pin(pos,'竹',details,d.suitability.best_mode_code!=='drone');
+  $('proDirect').href=$('pro').href=pro(d);
+  const alt=modes[k],status=d.suitability.best_mode_code==='drone',warning=snapped?'所点位置没识别到竹林，已改查 '+meters(p.distanceTo(pos))+' 外的竹林。':'';
+  const statusText=ok?'吊运 '+m.drone_lift_only+' 元/吨　'+alt+' '+m[k]+' 元/吨':'距候选装车点约 '+fmt(t.d_pad_m)+' 米，超过 '+t.d_op_m+' 米';
+  const a=areaAt(pos),ops=a?.n??d.real_ops.sorties_1km;curLead=a;if(known&&a?.id===known.id)allArea.get(a.id).data=d;
+  const title=a?.town>=0?placeName(a):where(pos);
+  const village=a?.village>=0?localName(a)+'附近':d.cell.county;
+  const stats=[['500米内优势林',a?fmt(a.mu)+' 亩':'待核实'],['吊距约',(t.d_pad_m===0?'近路':fmt(t.d_pad_m)+' 米')],[a?.n==null?'约1公里历史':'1公里内历史',ops?fmt(ops)+' 架次':'未见记录']];
+  L.circle(pos,{radius:500,weight:2,color:'#00593e',dashArray:'5,6',fillOpacity:.05,interactive:false}).addTo(marks);
+  setPanel(`<div class="detail"><div class="line"><button class="back" id="back">${icon('back',16)}返回线索</button><small>${esc(village)} · 待核实</small></div>
+  ${warning?'<div class="warning">'+warning+'</div>':''}
+  <h2>${esc(title)}</h2><p class="${status?'em':''}">${ok?'成本约 '+m.drone_lift_only+' 元/吨 · '+best(d):statusText}</p>
+  <div class="kpis">${stats.map(([l,v])=>'<div>'+l+'<b>'+v+'</b></div>').join('')}</div>
+  <div class="line"><button id="more" class="more">看路况和历史 ${icon('right',15)}</button><small>坡度 ${fmt(t.slope_deg)}° · 离路 ${fmt(t.d_sat_any_m)} 米</small></div>
+  <div class="actions"><button class="light" id="save"></button><button class="light" id="share">${icon('share',17)}分享</button><button class="primary" id="calc">${ok?'算接单报价':'比较地面运费'}</button></div></div>`);
+  $('back').onclick=()=>nearby(origin,sort,paging);$('more').onclick=details;$('calc').onclick=ok?calculate:details;
+  $('save').onclick=()=>toggleSave(d);$('share').onclick=()=>share(d);saveLabel();fit()
+ }catch(e){if(id===sequence){console.warn(e);failure('此处没有查成功，请检查网络后重试。',()=>select(p))}}
+}
+function line(l,v){return '<div class="line"><span>'+l+'</span><b>'+v+'</b></div>'}
+function coord(d){return d.cell.lon.toFixed(5)+', '+d.cell.lat.toFixed(5)}
+function details(){
+ const d=active,t=d.terrain_road,m=d.modes_cost_yuan_t;
+ const costs=Object.entries({drone_lift_only:'无人机吊运',...modes}).map(([k,v])=>line(v,((k==='drone_lift_only'&&!t.within_d_op)||!Number.isFinite(m[k]))?'不适用':m[k]+' 元/吨')).join('');
+ modal('踏勘前看什么',`<h2 class="em">${best(d)}</h2>
+ <p>${esc(where(xy(d.cell)))} · ${esc(d.cell.county)}<br>竹林格中心（经度，纬度）${coord(d)}</p>
+ <h3>这片山有多少活的线索</h3>
+ ${line('500 米内优势竹林',curLead?fmt(curLead.mu)+' 亩':'待核实')}
+ ${line('周围约 1 公里历史吊运',fmt(curLead?.n??d.real_ops.sorties_1km)+' 架次')}${line('周围约 3 公里历史吊运',fmt(d.real_ops.sorties_3km)+' 架次')}
+ <p>本格有 ${d.real_ops.sorties_250m} 架次。历史记录来自项目样本，零记录可能是未覆盖。先联系村里或竹商，核实今年砍哪片、多少吨、何时装车。没有实时订单或收购信息。</p>
+ <div class="note">${line('离最近道路',fmt(t.d_sat_any_m)+' 米')}${line('离硬化路',fmt(t.d_sat_hard_m)+' 米')}${line('模型到装车点距离',(t.d_pad_m===0?'近路':fmt(t.d_pad_m)+' 米'))}${line('候选路面',esc(d.newPad?.surface||t.pad_surface||'待确认'))}${line('坡度 / 海拔',fmt(t.slope_deg)+'° / '+fmt(t.elev_m)+' 米')}</div>
+ <p>虚线连接竹林与候选装车点，装车点为估计位置。请现场核实车辆能否到达、装卸场地、线缆和飞行条件。</p>
+ <h3>从山上运到路边</h3>${costs}
+ <p>只比下山运费。新修便道按模型设定的 ${d.params.blk_ha*15} 亩以上分摊，实际地块小、道路不能修时，需另算。无人机按 ${d.params.airframe}、每趟 ${d.params.payload_kg} 公斤估算，超出 ${t.d_op_m} 米不参与比较。</p>
+ <h3>竹林面积和适宜度</h3>${line('本格竹林约',fmt(d.area.cell_250m_mu_cal)+' 亩')}${line('周围 500 米内约',fmt(d.area.r500m_mu_cal)+' 亩')}${line('吊运适宜度',d.suitability.score+' / 100')}
+ <p>面积为遥感估计，包含周边林地，不能直接换成可接单吨数。适宜度综合路距、成本、收益、坡度和连片规模，分高也可能地面运输更便宜。</p>
+ <a class="light wide" href="${pro(d)}">专业版 · 调参数和看仿真 ↗</a>`)
+}
+let lastQuote={};
+function calculate(){
+ const d=active,t=d.terrain_road,m=d.modes_cost_yuan_t,b=d.economics.drone_detail,base=m.drone_lift_only;
+ const fields=[['tons','谈妥的吨数（吨）',lastQuote.tons??'',.01,100000],['rate','我的报价（元/吨）',lastQuote.rate??'',0,100000],['move','来回转场费（元）',lastQuote.move??0,0,1000000],['cost','作业成本（元/吨）',base,0,100000]];
+ modal('这趟活值不值得跑',`<div class="note">${esc(where(xy(d.cell)))} · 吊距约 ${fmt(t.d_pad_m)} 米<p>同一山头按 ${d.params.airframe} 每趟 ${d.params.payload_kg} 公斤估计，地面方案最低约 ${m[ground(d)]} 元/吨。</p></div><div class="form">${fields.map(([key,l,val,min,max])=>'<label class="line">'+l+'<input inputmode="decimal" type="number" step="any" min="'+min+'" max="'+max+'" required id="f_'+key+'" placeholder="请填写" value="'+val+'"></label>').join('')}</div><div id="estimate" class="money" aria-live="polite"></div>
+ <p>作业成本默认按模型估算，含电池、充电、机损、飞手杂费和地勤。自带团队请改成实际成本，避免重复扣费。转场费默认 0，另加油费、过路费、食宿等。</p><p>结余 =（报价 − 每吨成本）× 谈妥吨数 − 来回转场费。预计趟数按满载估计，实际受捆扎、天气和场地影响。</p><button class="light wide" id="reset">清空重算</button>`);
+ function compute(){
+  const v={};
+  for(const [key,l] of fields){
+   const el=$('f_'+key);
+   if(!el.value||!el.validity.valid){$('estimate').textContent=el.value?'请核对'+l+'，范围 '+el.min+' 到 '+el.max:'请填'+l;return}
+   v[key]=Number(el.value)
+  }
+  lastQuote=v;const total=(v.rate-v.cost)*v.tons-v.move;
+  const trips=Math.ceil(v.tons*1000/d.params.payload_kg),breakEven=Math.ceil((v.cost+v.move/v.tons)*10-1e-8)/10;
+  $('estimate').innerHTML='预计'+(total<0?'亏损':'结余')+' <b>'+fmt(Math.abs(total))+' 元</b>'+line('保本报价',breakEven+' 元/吨')+line('总运费',fmt(v.tons*v.rate)+' 元')+line('满载至少',fmt(trips)+' 趟')
+ }
+ $$('.form input').forEach(e=>e.oninput=compute);$('reset').onclick=()=>{lastQuote={};calculate()};compute()
+}
+
+const storeKey='nanping-pilot-points-1';
+let saved=[];
+try{saved=JSON.parse(localStorage.getItem(storeKey)||'[]').filter(a=>a&&Number.isFinite(a.lon)&&Number.isFinite(a.lat)&&inside(xy(a)))}catch{}
+function saveLabel(){
+ $('saved').querySelector('span').textContent=saved.length||'';
+ if($('save')){const found=saved.some(a=>a.lon===active.cell.lon&&a.lat===active.cell.lat);$('save').innerHTML=icon(found?'ok':'bookmark',17)+(found?'已收藏':'收藏')}
+}
+function persist(a){
+ try{localStorage.setItem(storeKey,JSON.stringify(a));saved=a;saveLabel();return true}catch{modal('收藏失败','当前浏览器无法保存，请使用分享功能复制选点。');return false}
+}
+function toggleSave(d){
+ const {lon,lat,county}=d.cell,a=saved.filter(s=>s.lon!==lon||s.lat!==lat);
+ if(a.length<saved.length){if(persist(a))toast('已取消收藏');return}
+ a.unshift({lon,lat,label:where(xy(d.cell))+' · '+county});
+ if(persist(a))toast('已收藏在这台手机或电脑的浏览器里')
+}
+$('saved').onclick=()=>{
+ modal('我的收藏',saved.length?'<p>保存在当前浏览器，点开会重新查询。</p>'+saved.map((a,i)=>`<button class="row" data-saved="${i}">${icon('point')}<span class="grow">${esc(a.label)}<span class="desc">${a.lon}, ${a.lat}</span></span>${icon('right')}</button>`).join(''):'<div class="empty">还没有收藏。<br>点地图找到竹林后，点“收藏”留着下次看。</div>');
+ $$('[data-saved]').forEach(b=>b.onclick=()=>{dialog.close();select(xy(saved[+b.dataset.saved]))})
+};
+async function share(d){
+ const url=location.origin+'/nanping?lon='+d.cell.lon+'&lat='+d.cell.lat;
+ const text='南平吊运找活 · '+where(xy(d.cell))+'（模型估算，需实地核对）';
+ try{if(navigator.share){await navigator.share({title:'南平吊运找活',text,url});return}}catch(e){if(e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(text+'\n'+url);toast('选点链接已复制，可以粘贴到微信')}catch{
+ modal('分享选点','<p>长按复制链接，发给家人或飞手。</p><input id="url" readonly value="'+esc(url)+'">');$('url').select()}
+}
+function loadPlaces(){return initCatalogue().catch(()=>{if($('matches')){$('matches').innerHTML='<button class="light wide" id="reload">地名没加载，点此重试</button>';$('reload').onclick=loadPlaces}})}
+function search(){
+ geoToken++;$('toast').hidden=true;
+ modal('去哪找吊运活','<div class="query"><input type="search" autocomplete="off" id="query" placeholder="输入村名、乡镇或县市" aria-label="搜索地名"></div><div id="matches"></div>');$('query').oninput=matches;matches();$('query').focus();if(!places.length)loadPlaces()
+}
+function matches(){
+ const q=$('query').value.trim().replace(/\s|南平市?/g,'').replace(/杉阳|山阳/g,'杉洋').replace(/村$/,'');
+ const village=a=>a[2]&& !/村$|社区$|场$|区$/.test(a[2])?a[2]+'村':a[2];
+ const list=q?places.filter(a=>a.slice(0,3).join('').includes(q)).sort((a,b)=>Number(!a.includes(q))-Number(!b.includes(q))):places.slice(0,10);
+ $('matches').innerHTML=(!q?'<button id="sample" class="light wide">南平全市 · 看吊运线索</button><h3>从县市区找</h3>':'')+'<p>村名来自地图识别，位置仅供参考，请核对山头。</p>'+(!places.length?'正在加载地名…':!list.length?'没找到这个村，试试少输几个字或搜所在乡镇。':'')+list.slice(0,35).map((a,i)=>`<button class="row" data-place="${i}">${icon('point')}<span class="grow">${esc(village(a)||a[1]||a[0])}<span class="desc">${esc(a[2]?a[0]+' · '+a[1]:a[1]?a[0]:'南平市')}</span></span>${icon('right')}</button>`).join('');
+ if($('sample'))$('sample').onclick=()=>{dialog.close();nearby(city)};
+ $$('[data-place]').forEach(b=>b.onclick=()=>{
+  const a=list[+b.dataset.place];dialog.close();
+  nearby({p:ll(a[3],a[4]),county:!a[1]?places.indexOf(a):null,town:a[1]&&!a[2]?places.indexOf(a):null,name:village(a)||a[1]||a[0],sub:a[2]?a[0]+' · '+a[1]:a[1]?a[0]+' · 乡镇参考点':'南平市 · 县域参考点'})
+ });dialog.scrollTop=0
+}
+$('search').onclick=search;
+$('gps').onclick=()=>{
+ const token=++geoToken;
+ const fail=s=>{if(token!==geoToken)return;modal('无法定位','<p>'+s+'</p><p>可以在手机浏览器里允许定位，或直接输入村名。</p><button id="manual" class="primary wide">搜村名</button>');$('manual').onclick=search};
+ if(!navigator.geolocation)return fail('当前浏览器不支持定位。');
+ toast('正在定位，请允许浏览器使用位置…',8000);
+ navigator.geolocation.getCurrentPosition(({coords:c})=>{
+  if(token!==geoToken)return;$('toast').hidden=true;
+  const p=ll(c.longitude,c.latitude);if(!inside(p))return fail('当前位置不在南平地图范围内。');
+  nearby({p,name:'我的位置',sub:'定位误差约 '+meters(c.accuracy),accuracy:c.accuracy})
+ },e=>{if(token===geoToken)$('toast').hidden=true;fail(e.code===1?'浏览器没有获得定位权限。':'没有获取到位置，请到开阔处再试。')},{enableHighAccuracy:true,timeout:10000,maximumAge:30000})
+};
+ function redraw(){
+  $('switch').textContent=satellite?'地形':'卫星';
+  document.body.classList.toggle('sat',satellite);
+  document.querySelector('.legend').innerHTML=(overlay==='off'?'':'<i></i>优势竹林')+(overlay==='all'?'<i style="background:#ffc04c;border-color:#b47e12"></i>其他竹林':'')+(satellite?'':'<span class="road">道路参考</span>');
+  document.querySelector('.legend').hidden=satellite&&overlay==='off';
+  $('credit').textContent=(satellite?'卫星 高德地图':'地形 Copernicus')+' · Leaflet';
+  shade.redraw();if(dialog.open)dialog.close()
+ }
+
+function setSatellite(value){
+ satellite=value;satError=false;
+ if(satellite)sat.addTo(map);else sat.remove();
+ redraw();if(active?.cell)fit()
+}
+$('switch').onclick=()=>setSatellite(!satellite);
+$('layers').onclick=()=>{
+ modal('地图显示',`<h3>底图</h3><div class="tags"><button data-base="0" class="${satellite?'':'active'}">地形和道路</button><button data-base="1" class="${satellite?'active':''}">卫星影像</button></div><p>土黄色为土路参考，白色为硬化路参考。卫星影像需联网，位置可能有偏差。</p><h3>竹林范围</h3><div class="tags">${[['drone','优势竹林'],['all','全部竹林'],['off','隐藏色块']].map(([v,t])=>'<button data-mask="'+v+'" class="'+(overlay===v?'active':'')+'">'+t+'</button>').join('')}</div><p>绿色为模型估计吊运更省的核心竹林格，黄色为其他识别到竹林的格子。色块不代表林权范围。</p>`);
+ $$('[data-base]').forEach(b=>b.onclick=()=>setSatellite(!!+b.dataset.base));
+ $$('[data-mask]').forEach(b=>b.onclick=()=>{overlay=b.dataset.mask;if(overlay==='all')loadIndex().catch(()=>toast('竹林图层没有加载出来，请重试'));redraw()})
+};
+$('help').onclick=()=>modal('飞手怎么找活',`<h3>先选要跑的地方</h3><p>搜县市或乡镇，看区内的线索。搜村名、定位或拖图后点“查这附近”，查参考点周边 15 公里。距离为直线距离，转场前请确认车程。</p>
+<h3>按什么找</h3><p>“竹林多”按中心周围 500 米内的优势竹林面积排序。“有记录”只看周围 1 公里内有历史记录的点。“吊距短”只看中心格估算吊距不超过 350 米的点。结果每批 3 个，中心相距至少约 1 公里。按行政区查时，只列县乡归属能匹配的点。</p>
+<h3>绿格和亩数怎么看</h3><p>模型估计无人机比人工、便道和溜竹等可用方案便宜，且收益达到地租门槛的核心竹林为优势竹林。按格中心计入，边缘可能跨村。集中的地方适合优先打听，零架次可能只是样本没覆盖。</p>
+<h3>先问竹商，再算报价</h3><p>核实可吊吨位、结算单价和转场开支，点“算接单报价”看保本价。可收藏或分享给队友。</p>
+<div class="warning">这里只提供线索，没有实时订单。约 250 米一格。请核实竹量、路况、线缆、起降场和空域条件，虚线不能用作航线。</div><a class="light wide" href="${active?.cell?pro(active):'/static/np_expert_v1.html'}">专业版 · 改参数、看仿真 ↗</a>`);
+saveLabel();origin=city;
+const params=new URLSearchParams(location.search),shared=ll(Number(params.get('lon'))||0,Number(params.get('lat'))||0);
+if(inside(shared)){map.setView(shared,15);origin={p:shared,name:'分享的位置',sub:'以分享的竹林格为中心'};initCatalogue().catch(()=>toast('竹林图层未加载，仍可查询单点')).finally(()=>{if(sequence===0)select(shared)})}
+else nearby(city);
+
+</script>
+</body></html>
